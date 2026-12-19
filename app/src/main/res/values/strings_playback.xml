@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_error_skipping">Couldn\'t play \"%1$s\" – skipping</string>
+    <string name="playback_error_track">Couldn\'t play \"%1$s\"</string>
+    <string name="playback_error_queue">Couldn\'t load the queue</string>
+    <string name="playback_error_generic">Playback error</string>
+    <string name="playback_channel_name">Playback</string>
+</resources>

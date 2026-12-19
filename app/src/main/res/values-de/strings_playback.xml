@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_error_skipping">„%1$s“ konnte nicht abgespielt werden – wird übersprungen</string>
+    <string name="playback_error_track">„%1$s“ konnte nicht abgespielt werden</string>
+    <string name="playback_error_queue">Warteschlange konnte nicht geladen werden</string>
+    <string name="playback_error_generic">Wiedergabefehler</string>
+    <string name="playback_channel_name">Wiedergabe</string>
+</resources>
