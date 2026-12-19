@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">App updates</string>
+    <string name="update_current_version">Installed version: %1$s</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">You are using the latest version.</string>
+    <string name="update_available">Update available: %1$s</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_downloading_percent">Downloading update… %1$d%%</string>
+    <string name="update_ready">Version %1$s downloaded and ready to install.</string>
+    <string name="update_error_network">Could not reach GitHub. Check the internet connection and try again.</string>
+    <string name="update_error_not_found">No release found. The GitHub repository has to be public for updates.</string>
+    <string name="update_error_no_apk">The latest release contains no music-tv.apk.</string>
+    <string name="update_error_install">The system installer could not be opened.</string>
+    <string name="update_action_check">Check for updates</string>
+    <string name="update_action_install">Install</string>
+    <string name="update_action_later">Later</string>
+    <string name="update_action_open_settings">Allow installing</string>
+    <string name="update_permission_hint">Music TV needs permission to install apps. On Fire TV go to Settings → My Fire TV → Developer options → Install unknown apps and turn on Music TV, then come back and press Install.</string>
+</resources>

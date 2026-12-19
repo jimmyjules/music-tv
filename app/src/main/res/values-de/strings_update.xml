@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">App-Updates</string>
+    <string name="update_current_version">Installierte Version: %1$s</string>
+    <string name="update_checking">Suche nach Updates…</string>
+    <string name="update_up_to_date">Du verwendest die neueste Version.</string>
+    <string name="update_available">Update verfügbar: %1$s</string>
+    <string name="update_downloading">Update wird heruntergeladen…</string>
+    <string name="update_downloading_percent">Update wird heruntergeladen… %1$d %%</string>
+    <string name="update_ready">Version %1$s ist heruntergeladen und bereit zur Installation.</string>
+    <string name="update_error_network">GitHub ist nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.</string>
+    <string name="update_error_not_found">Kein Release gefunden. Das GitHub-Repository muss für Updates öffentlich sein.</string>
+    <string name="update_error_no_apk">Das neueste Release enthält keine music-tv.apk.</string>
+    <string name="update_error_install">Der System-Installer konnte nicht geöffnet werden.</string>
+    <string name="update_action_check">Nach Updates suchen</string>
+    <string name="update_action_install">Installieren</string>
+    <string name="update_action_later">Später</string>
+    <string name="update_action_open_settings">Installation erlauben</string>
+    <string name="update_permission_hint">Music TV braucht die Erlaubnis, Apps zu installieren. Auf dem Fire TV: Einstellungen → Mein Fire TV → Entwickleroptionen → Unbekannte Apps installieren → Music TV einschalten, dann zurückkehren und „Installieren“ drücken.</string>
+</resources>
