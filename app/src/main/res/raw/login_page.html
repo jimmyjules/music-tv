@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Music TV – Anmelden / Sign in</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#121212; color:#eee; margin:0; padding:16px; line-height:1.45; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 1.5em; margin: .2em 0 .6em; }
+  h2 { font-size: 1.1em; margin-top: 1.4em; }
+  .lang { float:right; }
+  .lang button { background:none; border:1px solid #555; color:#ccc; border-radius:6px; padding:4px 10px; cursor:pointer; }
+  ol { padding-left: 1.3em; }
+  li { margin: .35em 0; }
+  code { background:#262626; padding:1px 5px; border-radius:4px; }
+  .box { background:#1e1e1e; border-radius:12px; padding:14px 16px; margin: 12px 0; }
+  .warn { border-left: 4px solid #f2a33a; }
+  label { display:block; font-weight:600; margin: 12px 0 6px; }
+  input, textarea { width:100%; box-sizing:border-box; background:#0d0d0d; color:#fff; border:1px solid #444; border-radius:8px; padding:10px; font-size:16px; }
+  input#pin { max-width: 10em; font-size: 24px; letter-spacing: .3em; text-align:center; }
+  textarea { min-height: 160px; font-family: ui-monospace, monospace; font-size: 13px; }
+  button.send { margin-top: 14px; width:100%; padding:14px; font-size:18px; font-weight:700; border:0; border-radius:10px; background:#ff0033; color:#fff; cursor:pointer; }
+  button.send:disabled { opacity:.5; }
+  #status { margin-top: 14px; padding: 12px; border-radius: 8px; display:none; font-weight:600; }
+  #status.ok { display:block; background:#1d3b24; color:#9fe8ae; }
+  #status.err { display:block; background:#3b1d1d; color:#ffb4b4; }
+  #status.busy { display:block; background:#262626; color:#ddd; }
+  html[lang=de] [data-l=en], html[lang=en] [data-l=de] { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="lang"><button type="button" id="langBtn">English</button></div>
+  <h1><span data-l="de">Music TV anmelden</span><span data-l="en">Sign in to Music TV</span></h1>
+
+  <div class="box">
+    <div data-l="de">
+      Der Fernseher braucht die Anmelde-Cookies deines YouTube-Music-Kontos. Am einfachsten geht das an einem <b>PC</b> mit Chrome, Edge oder Firefox:
+      <ol>
+        <li>Ein <b>privates/Inkognito-Fenster</b> öffnen, <code>music.youtube.com</code> aufrufen und mit deinem Google-Konto anmelden.</li>
+        <li><code>F12</code> drücken → Tab <b>Netzwerk</b> (Network) → ins Filterfeld <code>browse</code> tippen → Seite mit <code>F5</code> neu laden.</li>
+        <li>Einen Eintrag <code>browse?…</code> anklicken → <b>Header</b> → unter <b>Anfrage-Header</b> (Request Headers) den Wert von <code>cookie</code> komplett markieren und kopieren.<br>
+          Alternativ: Rechtsklick auf den Eintrag → <b>Kopieren → Als cURL kopieren</b> – das funktioniert auch.</li>
+        <li>Unten einfügen, die <b>PIN vom Fernseher</b> eingeben und auf <b>Senden</b> drücken.</li>
+        <li>Das private Fenster danach einfach <b>schließen</b> – nicht abmelden, sonst wird die Anmeldung am TV ungültig.</li>
+      </ol>
+      Ebenfalls möglich: ein <b>Metrolist-Login-Token</b> (Metrolist → Konto → Mit Token anmelden → kopieren) oder eine <b>cookies.txt</b>-Datei (Netscape-Format, z.&nbsp;B. aus einer Browser-Erweiterung).
+    </div>
+    <div data-l="en">
+      The TV needs the sign-in cookies of your YouTube Music account. This is easiest on a <b>PC</b> with Chrome, Edge or Firefox:
+      <ol>
+        <li>Open a <b>private/incognito window</b>, go to <code>music.youtube.com</code> and sign in with your Google account.</li>
+        <li>Press <code>F12</code> → <b>Network</b> tab → type <code>browse</code> into the filter box → reload the page with <code>F5</code>.</li>
+        <li>Click a <code>browse?…</code> entry → <b>Headers</b> → under <b>Request Headers</b> select and copy the whole value of <code>cookie</code>.<br>
+          Alternatively: right-click the entry → <b>Copy → Copy as cURL</b> – that works too.</li>
+        <li>Paste it below, enter the <b>PIN shown on the TV</b> and press <b>Send</b>.</li>
+        <li>Afterwards just <b>close</b> the private window – do not sign out, or the TV login becomes invalid.</li>
+      </ol>
+      Also accepted: a <b>Metrolist login token</b> (Metrolist → Account → Login with token → copy) or a <b>cookies.txt</b> file (Netscape format, e.g. from a browser extension).
+    </div>
+  </div>
+
+  <div class="box warn">
+    <span data-l="de">Diese Daten geben vollen Zugriff auf dein YouTube-Konto. Sende sie nur an deinen eigenen Fernseher in deinem Heimnetz.</span>
+    <span data-l="en">This data grants full access to your YouTube account. Only send it to your own TV on your home network.</span>
+  </div>
+
+  <form id="f" autocomplete="off">
+    <label for="pin"><span data-l="de">PIN (wird am Fernseher angezeigt)</span><span data-l="en">PIN (shown on the TV)</span></label>
+    <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" required>
+
+    <label for="data"><span data-l="de">Cookie / Token / cookies.txt</span><span data-l="en">Cookie / token / cookies.txt</span></label>
+    <textarea id="data" name="data" spellcheck="false" autocapitalize="off" autocorrect="off" required></textarea>
+    <label for="file" style="font-weight:400"><span data-l="de">… oder Datei wählen (cookies.txt):</span><span data-l="en">… or choose a file (cookies.txt):</span></label>
+    <input id="file" type="file" accept=".txt,.json,text/plain,application/json">
+
+    <button class="send" id="send" type="submit"><span data-l="de">Senden</span><span data-l="en">Send</span></button>
+  </form>
+  <div id="status" role="status" aria-live="polite"></div>
+</main>
+<script>
+(function () {
+  var root = document.documentElement;
+  var lang = (navigator.language || "de").toLowerCase().indexOf("de") === 0 ? "de" : "en";
+  var langBtn = document.getElementById("langBtn");
+  function setLang(l) { lang = l; root.lang = l; langBtn.textContent = l === "de" ? "English" : "Deutsch"; }
+  setLang(lang);
+  langBtn.onclick = function () { setLang(lang === "de" ? "en" : "de"); };
+
+  var MSG = {
+    ok:           ["Angemeldet! Du kannst diese Seite jetzt schließen.", "Signed in! You can close this page now."],
+    choose_on_tv: ["Geprüft! Bitte wähle jetzt am Fernseher deinen Kanal aus.", "Verified! Please choose your channel on the TV now."],
+    bad_pin:      ["Falsche PIN. Bitte die PIN vom Fernseher eingeben.", "Wrong PIN. Please enter the PIN shown on the TV."],
+    locked:       ["Zu viele falsche PINs. Bitte den Anmeldebildschirm am TV neu öffnen.", "Too many wrong PINs. Please reopen the sign-in screen on the TV."],
+    no_cookie:    ["Kein Anmelde-Cookie gefunden (SAPISID fehlt). Bitte den kompletten cookie-Wert kopieren.", "No sign-in cookie found (SAPISID missing). Please copy the complete cookie value."],
+    rejected:     ["YouTube hat die Anmeldung abgelehnt (abgemeldet oder abgelaufen). Bitte neu anmelden und erneut kopieren.", "YouTube rejected the login (signed out or expired). Please sign in again and copy it again."],
+    network:      ["Der Fernseher konnte YouTube nicht erreichen. Bitte Internetverbindung prüfen und erneut versuchen.", "The TV could not reach YouTube. Please check the internet connection and try again."],
+    busy:         ["Eine Anmeldung wird gerade geprüft – bitte kurz warten.", "A login is being checked – please wait a moment."],
+    too_large:    ["Die Daten sind zu groß. Bitte nur den cookie-Wert einfügen.", "The data is too large. Please paste only the cookie value."],
+    bad_request:  ["Ungültige Anfrage.", "Invalid request."],
+    offline:      ["Keine Verbindung zum Fernseher. Ist der Anmeldebildschirm am TV noch offen?", "No connection to the TV. Is the sign-in screen still open on the TV?"],
+    checking:     ["Wird am Fernseher geprüft …", "Checking on the TV …"],
+    file_big:     ["Datei ist zu groß.", "File is too large."]
+  };
+  var status = document.getElementById("status");
+  function show(code, cls) {
+    var m = MSG[code] || MSG.bad_request;
+    status.className = cls;
+    status.textContent = lang === "de" ? m[0] : m[1];
+  }
+
+  document.getElementById("file").onchange = function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (file.size > 700 * 1024) { show("file_big", "err"); return; }
+    var r = new FileReader();
+    r.onload = function () { document.getElementById("data").value = String(r.result || ""); };
+    r.readAsText(file);
+  };
+
+  var send = document.getElementById("send");
+  document.getElementById("f").onsubmit = function (e) {
+    e.preventDefault();
+    var body = new URLSearchParams();
+    body.set("pin", document.getElementById("pin").value.trim());
+    body.set("data", document.getElementById("data").value);
+    send.disabled = true;
+    show("checking", "busy");
+    fetch("/login", { method: "POST", body: body, headers: { "Content-Type": "application/x-www-form-urlencoded" } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var ok = j.code === "ok" || j.code === "choose_on_tv";
+        show(j.code, ok ? "ok" : "err");
+        if (ok) document.getElementById("data").value = "";
+      })
+      .catch(function () { show("offline", "err"); })
+      .then(function () { send.disabled = false; });
+  };
+})();
+</script>
+</body>
+</html>

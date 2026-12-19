@@ -57,10 +57,15 @@ class YouTubeRepository(
     }
 
     private fun applyAuth(auth: dev.musictv.auth.AuthState = authStore.state.value) {
-        innerTube.cookie = auth.cookie?.takeIf { auth.isLoggedIn }
-        innerTube.dataSyncId = auth.dataSyncId?.takeIf { auth.isLoggedIn }
-        if (!auth.visitorData.isNullOrBlank()) innerTube.visitorData = auth.visitorData
-        innerTube.useLoginForBrowse = auth.isLoggedIn
+        val loggedIn = auth.isLoggedIn
+        innerTube.replaceSession(
+            cookie = auth.cookie?.takeIf { loggedIn },
+            visitorData = auth.visitorData?.takeIf { it.isNotBlank() } ?: innerTube.visitorData,
+            dataSyncId = auth.dataSyncId?.takeIf { loggedIn },
+            authUser = auth.authUser?.takeIf { loggedIn } ?: "0",
+            useLoginForBrowse = loggedIn,
+            delegatedSessionId = auth.pageId?.takeIf { loggedIn },
+        )
     }
 
     private fun applyLocale(s: Settings) {
