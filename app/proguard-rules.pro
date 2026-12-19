@@ -1,0 +1,13 @@
+# Keep kotlinx.serialization models (InnerTubeX parses YouTube responses with them)
+-keepattributes *Annotation*, InnerClasses, Signature, Exceptions
+-keep,includedescriptorclasses class com.metrolist.innertubex.**$$serializer { *; }
+-keepclassmembers class com.metrolist.innertubex.** { *** Companion; }
+-keepclasseswithmembers class com.metrolist.innertubex.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep class com.metrolist.** { *; }
+-keep class com.github.metrolistgroup.** { *; }
+-dontwarn org.slf4j.**
+-dontwarn java.lang.management.**
+-dontwarn io.ktor.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
