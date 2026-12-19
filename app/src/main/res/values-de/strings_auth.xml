@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_title">Bei YouTube Music anmelden</string>
+    <string name="login_phone_title">Mit Handy oder PC anmelden (empfohlen)</string>
+    <string name="login_phone_open">Öffne auf einem Handy oder PC im selben WLAN:</string>
+    <string name="login_phone_scan">…oder scanne den QR-Code</string>
+    <string name="login_pin_label">PIN</string>
+    <string name="login_phone_hint">Die Seite erklärt, wie du deine Anmeldedaten von music.youtube.com kopierst und an diesen Fernseher sendest.</string>
+    <string name="login_no_network">Keine Netzwerkverbindung. Verbinde den Fernseher mit deinem Heimnetz und versuche es erneut.</string>
+    <string name="login_server_failed">Die Anmeldeseite konnte auf diesem Fernseher nicht gestartet werden.</string>
+    <string name="login_retry">Erneut versuchen</string>
+    <string name="login_use_tv">Stattdessen am Fernseher anmelden</string>
+    <string name="login_use_phone">Mit Handy oder PC anmelden</string>
+    <string name="login_cancel">Abbrechen</string>
+    <string name="login_waiting">Warte auf Anmeldedaten…</string>
+    <string name="login_checking">Anmeldung wird geprüft…</string>
+    <string name="login_err_no_cookie">Kein Anmelde-Cookie gefunden (SAPISID fehlt). Bitte den kompletten cookie-Wert kopieren.</string>
+    <string name="login_err_rejected">YouTube hat die Anmeldung abgelehnt (abgemeldet oder abgelaufen). Bitte neu anmelden und die Daten erneut kopieren.</string>
+    <string name="login_err_network">YouTube ist nicht erreichbar. Bitte Internetverbindung prüfen.</string>
+    <string name="login_err_locked">Zu viele falsche PINs. Drücke „Erneut versuchen“ für eine neue PIN.</string>
+    <string name="login_err_extract">Die Anmeldedaten konnten nicht von der Seite gelesen werden. Bitte erneut versuchen.</string>
+    <string name="login_success">Angemeldet als %1$s</string>
+    <string name="login_choose_account">Kanal auswählen</string>
+    <string name="login_choose_account_hint">Dieses Google-Konto hat mehrere Kanäle. Welchen soll Music TV verwenden?</string>
+    <string name="login_tv_warning_title">Am Fernseher anmelden</string>
+    <string name="login_tv_warning">Die Anmeldeseiten von Google sind für Touch und Maus gemacht und mit der Fernbedienung oft schwer zu bedienen. Mit den Pfeiltasten wechselst du zwischen den Feldern, mit OK tippst du. Wenn es hakt: Zurück drücken und die Handy/PC-Methode verwenden.</string>
+    <string name="login_tv_continue">Weiter</string>
+    <string name="login_tv_loading">Lädt…</string>
+    <string name="login_tv_page_error">Die Google-Anmeldeseite konnte nicht geladen werden. Bitte Internetverbindung prüfen.</string>
+    <string name="login_tv_unavailable">Auf diesem Fernseher ist keine nutzbare Browser-Komponente (WebView) vorhanden. Bitte die Handy/PC-Methode verwenden.</string>
+
+    <string name="account_title">Konto</string>
+    <string name="account_signed_out">Du bist nicht angemeldet.</string>
+    <string name="account_signed_out_hint">Melde dich an, um deine Mediathek, Playlists und Likes zu sehen.</string>
+    <string name="account_sign_in">Anmelden</string>
+    <string name="account_sign_out">Abmelden</string>
+    <string name="account_switch">Konto oder Kanal wechseln</string>
+    <string name="account_photo">Kontofoto</string>
+</resources>

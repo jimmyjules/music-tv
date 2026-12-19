@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_title">Sign in to YouTube Music</string>
+    <string name="login_phone_title">Sign in with your phone or PC (recommended)</string>
+    <string name="login_phone_open">On a phone or PC in the same Wi-Fi, open:</string>
+    <string name="login_phone_scan">…or scan the QR code</string>
+    <string name="login_pin_label">PIN</string>
+    <string name="login_phone_hint">The page explains how to copy your sign-in data from music.youtube.com and send it to this TV.</string>
+    <string name="login_no_network">No network connection. Connect the TV to your home network and try again.</string>
+    <string name="login_server_failed">Could not start the sign-in page on this TV.</string>
+    <string name="login_retry">Try again</string>
+    <string name="login_use_tv">Sign in on this TV instead</string>
+    <string name="login_use_phone">Sign in with phone or PC</string>
+    <string name="login_cancel">Cancel</string>
+    <string name="login_waiting">Waiting for sign-in data…</string>
+    <string name="login_checking">Checking sign-in…</string>
+    <string name="login_err_no_cookie">No sign-in cookie found (SAPISID is missing). Please copy the complete cookie value.</string>
+    <string name="login_err_rejected">YouTube rejected the sign-in (signed out or expired). Please sign in again and copy the data again.</string>
+    <string name="login_err_network">Could not reach YouTube. Please check the internet connection.</string>
+    <string name="login_err_locked">Too many wrong PINs. Press \"Try again\" for a new PIN.</string>
+    <string name="login_err_extract">Could not read the sign-in data from the page. Please try again.</string>
+    <string name="login_success">Signed in as %1$s</string>
+    <string name="login_choose_account">Choose your channel</string>
+    <string name="login_choose_account_hint">This Google account has several channels. Which one should Music TV use?</string>
+    <string name="login_tv_warning_title">Sign in on this TV</string>
+    <string name="login_tv_warning">Google\'s sign-in pages are made for touch and mouse and can be hard to use with a remote. Use the arrow keys to move between fields and OK to type. If you get stuck, press Back and use the phone/PC method instead.</string>
+    <string name="login_tv_continue">Continue</string>
+    <string name="login_tv_loading">Loading…</string>
+    <string name="login_tv_page_error">The Google sign-in page could not be loaded. Please check the internet connection.</string>
+    <string name="login_tv_unavailable">This TV has no usable web browser component (WebView). Please use the phone/PC method.</string>
+
+    <string name="account_title">Account</string>
+    <string name="account_signed_out">You are not signed in.</string>
+    <string name="account_signed_out_hint">Sign in to see your library, playlists and likes.</string>
+    <string name="account_sign_in">Sign in</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_switch">Switch account or channel</string>
+    <string name="account_photo">Account photo</string>
+</resources>

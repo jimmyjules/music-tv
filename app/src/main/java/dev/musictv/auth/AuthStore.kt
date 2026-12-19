@@ -22,8 +22,13 @@ data class AuthState(
     val accountName: String? = null,
     val accountEmail: String? = null,
     val accountPhoto: String? = null,
+    /** Index of the Google account in a multi-login cookie jar (`X-Goog-AuthUser`), "0" by default. */
+    val authUser: String? = null,
+    /** Brand-account page id (`X-Goog-PageId`); null for the personal channel. */
+    val pageId: String? = null,
+    val accountHandle: String? = null,
 ) {
-    val isLoggedIn: Boolean get() = !cookie.isNullOrBlank() && cookie.contains("SAPISID")
+    val isLoggedIn: Boolean get() = !cookie.isNullOrBlank() && LoginParser.hasAuthCookie(cookie)
 }
 
 /**
@@ -38,12 +43,18 @@ class AuthStore(private val context: Context, private val scope: CoroutineScope)
         val name = stringPreferencesKey("account_name")
         val email = stringPreferencesKey("account_email")
         val photo = stringPreferencesKey("account_photo")
+        val authUser = stringPreferencesKey("auth_user")
+        val pageId = stringPreferencesKey("page_id")
+        val handle = stringPreferencesKey("account_handle")
     }
 
     private val _state = MutableStateFlow(
         runBlocking {
             val p = context.authDataStore.data.first()
-            AuthState(p[Keys.cookie], p[Keys.visitorData], p[Keys.dataSyncId], p[Keys.name], p[Keys.email], p[Keys.photo])
+            AuthState(
+                p[Keys.cookie], p[Keys.visitorData], p[Keys.dataSyncId], p[Keys.name], p[Keys.email], p[Keys.photo],
+                p[Keys.authUser], p[Keys.pageId], p[Keys.handle],
+            )
         },
     )
     val state: StateFlow<AuthState> = _state.asStateFlow()
@@ -62,6 +73,9 @@ class AuthStore(private val context: Context, private val scope: CoroutineScope)
                 put(Keys.name, new.accountName)
                 put(Keys.email, new.accountEmail)
                 put(Keys.photo, new.accountPhoto)
+                put(Keys.authUser, new.authUser)
+                put(Keys.pageId, new.pageId)
+                put(Keys.handle, new.accountHandle)
             }
         }
     }

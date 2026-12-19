@@ -8,6 +8,9 @@ import dev.musictv.playback.PlayerController
 import dev.musictv.playback.PlayerControllerImpl
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,7 +32,11 @@ class AppGraph(val context: Context) {
     }
 
     val httpClient: HttpClient by lazy {
-        HttpClient(OkHttp) { engine { preconfigured = okHttp } }
+        HttpClient(OkHttp) {
+            engine { preconfigured = okHttp }
+            // Required by InnerTubeX: authenticated (cookie) POSTs serialize their bodies through this client.
+            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+        }
     }
 
     val settings: SettingsStore by lazy { SettingsStore(context) }
