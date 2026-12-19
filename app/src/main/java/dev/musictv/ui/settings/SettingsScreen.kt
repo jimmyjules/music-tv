@@ -132,7 +132,7 @@ fun SettingsScreen() {
                 modifier = Modifier.restorableFocus(sf, "gl"),
             )
         }
-        // UPDATE_SETTINGS_SLOT – the in-app updater settings item (check for updates / install) goes here.
+        item { dev.musictv.update.UpdateSettingsItem() }
         item { SectionTitle(stringResource(R.string.settings_about), Modifier.padding(top = 16.dp), horizontalPadding = 0.dp) }
         item {
             SettingRow(

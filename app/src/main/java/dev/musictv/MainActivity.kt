@@ -11,7 +11,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MusicTvTheme { MusicTvRoot() }
+            MusicTvTheme {
+                MusicTvRoot()
+                dev.musictv.update.UpdateOnStartupDialog()
+            }
         }
     }
 
