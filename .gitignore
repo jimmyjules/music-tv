@@ -8,3 +8,4 @@ captures/
 *.keystore
 *.jks
 !debug-shared.keystore
+.claude/worktrees/
