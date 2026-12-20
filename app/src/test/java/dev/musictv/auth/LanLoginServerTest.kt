@@ -34,8 +34,11 @@ class LanLoginServerTest {
             assertEquals(403, bad.first)
             assertTrue(bad.second.contains("bad_pin") || server.pin == "0000")
 
-            val big = post(port, "pin=${server.pin}&data=" + "a".repeat(1200 * 1024))
-            assertEquals(413, big.first)
+            // The server answers 413 and closes the connection; depending on timing the client
+            // sees the 413 or fails while still writing the body. Both mean "rejected".
+            val big = runCatching { post(port, "pin=${server.pin}&data=" + "a".repeat(1200 * 1024)) }
+            assertTrue(big.isFailure || big.getOrNull()?.first == 413)
+            assertEquals(null, received)
 
             val ok = post(port, "pin=${server.pin}&data=${enc("SID=1; SAPISID=<script>")}")
             assertEquals(200, ok.first)

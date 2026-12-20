@@ -112,7 +112,8 @@ class TvApiLiveTest {
         for (song in songs.take(5)) {
             val r = runCatching { resolver.resolveBlocking(song.id) }
             r.onSuccess { stream ->
-                assertTrue(stream.audioUrl.startsWith("https://"))
+                // Direct googlevideo URL or a SABR stream (sabr://<id>), both are playable by the app.
+                assertTrue(stream.audioUrl.startsWith("https://") || stream.audioUrl.startsWith("sabr://"))
                 println("stream for liked song ${song.id}: client=${stream.clientName} itag=${stream.itag} ${stream.mimeType}")
                 resolved++
             }.onFailure { println("liked song ${song.id}: ${it.message}") }

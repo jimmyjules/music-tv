@@ -24,7 +24,7 @@ class LiveProbeTest {
         assumeTrue(System.getProperty("live") == "true" || System.getenv("LIVE") == "1")
         val http = HttpClient(OkHttp)
         val client = InnerTube(httpClient = http)
-        val home = client.home()
+        val home = client.home() // also warms up the session (cold sessions often get no direct stream)
         println("HOME sections=" + home.sections.size + " first=" + home.sections.firstOrNull()?.title)
         val res = client.searchPage("Daft Punk Get Lucky", null)
         println("SEARCH items=" + res.items.size + " first=" + res.items.firstOrNull())
