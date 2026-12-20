@@ -1,0 +1,118 @@
+{
+ "contents": {
+  "tvBrowseRenderer": {
+   "content": {
+    "tvSurfaceContentRenderer": {
+     "content": {
+      "genericPromoRenderer": {
+       "bodyText": {
+        "runs": [
+         {
+          "text": "Wiedergabeverlauf ist pausiert"
+         }
+        ]
+       }
+      }
+     },
+     "header": {
+      "tvSurfaceHeaderRenderer": {
+       "title": {
+        "runs": [
+         {
+          "text": "Verlauf (pausiert)"
+         }
+        ]
+       },
+       "buttons": [
+        {
+         "toggleButtonRenderer": {
+          "style": {
+           "styleType": "STYLE_DEFAULT"
+          },
+          "size": {
+           "sizeType": "SIZE_DEFAULT"
+          },
+          "isToggled": true,
+          "isDisabled": false,
+          "defaultIcon": {
+           "iconType": "ARROW_PAUSE"
+          },
+          "defaultText": {
+           "simpleText": "Wiedergabeverlauf pausieren"
+          },
+          "defaultServiceEndpoint": {
+           "pauseWatchHistoryEndpoint": {
+            "actions": [
+             {
+              "browseEndpoint": {
+               "browseId": "FEhistory",
+               "params": ""
+              }
+             },
+             {
+              "openPopupAction": {
+               "popup": {
+                "overlayMessageRenderer": {
+                 "title": {
+                  "simpleText": "Dein Wiedergabeverlauf wurde auf allen Geräten pausiert"
+                 },
+                 "style": "OVERLAY_MESSAGE_STYLE_TOAST"
+                }
+               },
+               "popupType": "TOAST"
+              }
+             },
+             {
+              "clearPersistentCacheAction": {
+               "clearAllBrowseIds": true
+              }
+             }
+            ]
+           }
+          },
+          "toggledIcon": {
+           "iconType": "PLAY_ARROW_CIRCLE"
+          },
+          "toggledText": {
+           "simpleText": "Verlauf aktivieren"
+          },
+          "toggledServiceEndpoint": {
+           "resumeWatchHistoryEndpoint": {
+            "actions": [
+             {
+              "browseEndpoint": {
+               "browseId": "FEhistory",
+               "params": ""
+              }
+             },
+             {
+              "openPopupAction": {
+               "popup": {
+                "overlayMessageRenderer": {
+                 "title": {
+                  "simpleText": "Wiedergabeverlauf wurde aktiviert"
+                 },
+                 "style": "OVERLAY_MESSAGE_STYLE_TOAST"
+                }
+               },
+               "popupType": "TOAST"
+              }
+             },
+             {
+              "clearPersistentCacheAction": {
+               "clearAllBrowseIds": true
+              }
+             }
+            ]
+           }
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ }
+}

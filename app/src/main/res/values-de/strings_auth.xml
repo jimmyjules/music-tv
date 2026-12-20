@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="login_title">Bei YouTube Music anmelden</string>
-    <string name="login_phone_title">Mit Handy oder PC anmelden (empfohlen)</string>
+    <string name="login_phone_title">Mit Handy oder PC anmelden (Browser-Anmeldedaten)</string>
     <string name="login_phone_open">Öffne auf einem Handy oder PC im selben WLAN:</string>
     <string name="login_phone_scan">…oder scanne den QR-Code</string>
     <string name="login_pin_label">PIN</string>

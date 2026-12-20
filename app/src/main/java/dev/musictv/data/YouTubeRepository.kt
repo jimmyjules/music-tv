@@ -57,7 +57,9 @@ class YouTubeRepository(
     }
 
     private fun applyAuth(auth: dev.musictv.auth.AuthState = authStore.state.value) {
-        val loggedIn = auth.isLoggedIn
+        // Only cookie logins authenticate InnerTube (WEB_REMIX). OAuth bearer tokens are rejected there, so OAuth
+        // users stay anonymous here and get their library through TvApiClient.
+        val loggedIn = auth.isCookieLogin
         innerTube.replaceSession(
             cookie = auth.cookie?.takeIf { loggedIn },
             visitorData = auth.visitorData?.takeIf { it.isNotBlank() } ?: innerTube.visitorData,
@@ -75,7 +77,8 @@ class YouTubeRepository(
         if (gl != null) innerTube.locale = YouTubeLocale(gl = gl, hl = hl)
     }
 
-    val isLoggedIn: Boolean get() = authStore.state.value.isLoggedIn
+    /** True when InnerTube requests are authenticated, i.e. for cookie logins only (not for OAuth logins). */
+    val isLoggedIn: Boolean get() = authStore.state.value.isCookieLogin
 
     suspend fun <T> call(block: suspend InnerTube.() -> T): Result<T> = withContext(Dispatchers.IO) {
         runCatching { innerTube.block() }

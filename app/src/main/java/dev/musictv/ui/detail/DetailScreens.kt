@@ -30,6 +30,7 @@ import com.metrolist.innertubex.pages.moreItems
 import com.metrolist.innertubex.pages.playlistPage
 import dev.musictv.AppGraph
 import dev.musictv.R
+import dev.musictv.data.toItemsPage
 import dev.musictv.ui.LocalActions
 import dev.musictv.ui.asSong
 import dev.musictv.ui.common.EmptyState
@@ -137,13 +138,35 @@ fun AlbumScreen(browseId: String) {
     InitialFocus(sf, ready = !state.loading && page != null)
 }
 
+/** A loaded playlist; [viaTv]: loaded through the TV API (OAuth login), so InnerTube cannot play it by id. */
+private data class LoadedPlaylist(val page: PlaylistPage, val viaTv: Boolean)
+
 @Composable
 fun PlaylistScreen(playlistId: String) {
-    val repo = AppGraph.get(LocalContext.current).youtube
-    val vm: ItemsVm<PlaylistPage> = viewModel(key = "playlist:$playlistId") {
+    val graph = AppGraph.get(LocalContext.current)
+    val repo = graph.youtube
+    val oauth = graph.authStore.state.value.isOAuthLogin
+    val vm: ItemsVm<LoadedPlaylist> = viewModel(key = "playlist:$playlistId:$oauth") {
+        // OAuth logins: private playlists (and "LM") need the authenticated TV API; mixes and anything the TV API
+        // refuses fall back to the anonymous YouTube Music API.
+        var viaTv = false
         ItemsVm(
-            first = { repo.call { (playlistPage(playlistId, setLogin = repo.isLoggedIn) ?: notFound()).let { it to it.items } } },
-            more = { c -> repo.call { moreItems(c, setLogin = repo.isLoggedIn) } },
+            first = {
+                val tv = if (oauth && !playlistId.removePrefix("VL").startsWith("RD")) {
+                    runCatching { graph.tvApi.playlistPage(playlistId) }
+                } else {
+                    Result.failure(IllegalStateException())
+                }
+                viaTv = tv.isSuccess
+                tv.map { LoadedPlaylist(it, true) to it.items }.recoverCatching {
+                    repo.call { (playlistPage(playlistId, setLogin = repo.isLoggedIn) ?: notFound()).let { LoadedPlaylist(it, false) to it.items } }
+                        .getOrThrow()
+                }
+            },
+            more = { c ->
+                if (viaTv) runCatching { graph.tvApi.continuation(c.token).toItemsPage() }
+                else repo.call { moreItems(c, setLogin = repo.isLoggedIn) }
+            },
         )
     }
     val header by vm.header.collectAsStateWithLifecycle()
@@ -152,7 +175,8 @@ fun PlaylistScreen(playlistId: String) {
     val sf = rememberScreenFocus()
     val listState = rememberLazyListState()
     val playing = currentVideoId()
-    val page = header
+    val loaded = header
+    val page = loaded?.page
 
     when {
         state.loading -> LoadingState()
@@ -161,6 +185,8 @@ fun PlaylistScreen(playlistId: String) {
             val pl = page.playlist
             val pid = pl.playlistId
             val hasSongs = state.items.any { it is SongItem || it is EpisodeItem }
+            val viaTv = loaded.viaTv
+            val songs = state.items.songs()
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 item(key = "header") {
                     DetailHeader(
@@ -170,9 +196,10 @@ fun PlaylistScreen(playlistId: String) {
                         subtitle = pl.author?.name ?: pl.subtitle,
                         meta = page.countText,
                         description = page.description,
-                        onPlay = if (hasSongs) ({ actions.playPlaylist(pid) }) else null,
-                        onShuffle = if (hasSongs) ({ actions.playPlaylist(pid, shuffle = true) }) else null,
-                        onRadio = if (hasSongs) ({ actions.playPlaylist("RDAMPL$pid") }) else null,
+                        // Private playlists of OAuth users cannot be queued by id (anonymous API): play the loaded songs.
+                        onPlay = if (hasSongs) ({ if (viaTv) actions.play(songs, 0) else actions.playPlaylist(pid) }) else null,
+                        onShuffle = if (hasSongs) ({ if (viaTv) actions.play(songs.shuffled(), 0) else actions.playPlaylist(pid, shuffle = true) }) else null,
+                        onRadio = if (hasSongs) ({ if (viaTv) actions.radio(songs.first()) else actions.playPlaylist("RDAMPL$pid") }) else null,
                     )
                 }
                 if (state.items.isEmpty()) item { EmptyState(stringResource(R.string.empty_playlist)) }

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="oauth_subtitle">Sign in with your Google account on your phone or computer</string>
+    <string name="oauth_step_open">1. On your phone or computer, go to</string>
+    <string name="oauth_step_enter">2. Enter this code:</string>
+    <string name="oauth_code_valid">Code valid for %1$d:%2$02d – a new code appears automatically</string>
+    <string name="oauth_waiting">Waiting for confirmation…</string>
+    <string name="oauth_requesting">Getting a code…</string>
+    <string name="oauth_scan">…or scan the QR code</string>
+    <string name="oauth_other_methods">Other sign-in methods</string>
+    <string name="oauth_use_code">Sign in with a code</string>
+    <string name="oauth_not_available">Sign-in with a code is not available in this build of the app.</string>
+    <string name="oauth_err_denied">Sign-in was declined on the Google page. Press \"Try again\" for a new code.</string>
+    <string name="oauth_err_failed">Google sign-in failed. Please try again or use another sign-in method.</string>
+    <string name="oauth_generic_account">Google account</string>
+    <string name="oauth_login_type_oauth">Signed in with a Google code (google.com/device)</string>
+    <string name="oauth_login_type_cookie">Signed in with browser sign-in data (cookies)</string>
+    <string name="oauth_session_expired">Your Google sign-in has expired or was revoked. Please sign in again.</string>
+    <string name="oauth_action_like">Like</string>
+    <string name="action_open">Open</string>
+    <string name="oauth_liked">Added to your liked songs</string>
+    <string name="oauth_like_failed">Could not like the song</string>
+</resources>

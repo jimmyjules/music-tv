@@ -1,0 +1,481 @@
+{
+ "contents": {
+  "tvBrowseRenderer": {
+   "content": {
+    "tvSecondaryNavRenderer": {
+     "sections": [
+      {
+       "tvSecondaryNavSectionRenderer": {
+        "tabs": [
+         {
+          "tabRenderer": {
+           "endpoint": {
+            "browseEndpoint": {
+             "browseId": "FEmusic_last_played"
+            }
+           },
+           "title": "Letzte Aktivität",
+           "selected": false,
+           "content": {
+            "tvSurfaceContentRenderer": {
+             "continuation": {
+              "reloadContinuationData": {
+               "continuation": "TEST_RELOAD_TOKEN"
+              }
+             }
+            }
+           },
+           "icon": {
+            "iconType": "SEARCH_HISTORY"
+           }
+          }
+         },
+         {
+          "tabRenderer": {
+           "endpoint": {
+            "browseEndpoint": {
+             "browseId": "FEmusic_liked_playlists"
+            }
+           },
+           "title": "Playlists",
+           "selected": true,
+           "content": {
+            "tvSurfaceContentRenderer": {
+             "content": {
+              "gridRenderer": {
+               "items": [
+                {
+                 "tileRenderer": {
+                  "style": "TILE_STYLE_YTLR_SQUARE",
+                  "header": {
+                   "tileHeaderRenderer": {
+                    "thumbnail": {
+                     "thumbnails": [
+                      {
+                       "url": "https://i.ytimg.com/vi/tstVideo050/hqdefault.jpg",
+                       "width": 192,
+                       "height": 192
+                      },
+                      {
+                       "url": "https://i.ytimg.com/vi/tstVideo050/hqdefault.jpg",
+                       "width": 384,
+                       "height": 384
+                      },
+                      {
+                       "url": "https://i.ytimg.com/vi/tstVideo050/hqdefault.jpg",
+                       "width": 576,
+                       "height": 576
+                      }
+                     ]
+                    },
+                    "style": "TILE_HEADER_STYLE_RECTANGULAR"
+                   }
+                  },
+                  "metadata": {
+                   "tileMetadataRenderer": {
+                    "title": {
+                     "runs": [
+                      {
+                       "text": "Musik, die ich mag",
+                       "navigationEndpoint": {
+                        "browseEndpoint": {
+                         "browseId": "VLLM"
+                        }
+                       }
+                      }
+                     ]
+                    },
+                    "lines": [
+                     {
+                      "lineRenderer": {
+                       "items": [
+                        {
+                         "lineItemRenderer": {
+                          "text": {
+                           "simpleText": "Autom. Playlist"
+                          }
+                         }
+                        },
+                        {
+                         "lineItemRenderer": {
+                          "text": {
+                           "simpleText": "   "
+                          }
+                         }
+                        },
+                        {
+                         "lineItemRenderer": {
+                          "text": {
+                           "simpleText": "Test User"
+                          }
+                         }
+                        },
+                        {
+                         "lineItemRenderer": {
+                          "text": {
+                           "simpleText": "   "
+                          }
+                         }
+                        },
+                        {
+                         "lineItemRenderer": {
+                          "text": {
+                           "simpleText": "26 Songs"
+                          }
+                         }
+                        }
+                       ],
+                       "wrap": true
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  "onSelectCommand": {
+                   "browseEndpoint": {
+                    "browseId": "VLLM"
+                   }
+                  },
+                  "contentId": "tstVideo001",
+                  "contentType": "TILE_CONTENT_TYPE_PLAYLIST"
+                 }
+                },
+                {
+                 "tileRenderer": {
+                  "style": "TILE_STYLE_YTLR_SQUARE",
+                  "header": {
+                   "tileHeaderRenderer": {
+                    "thumbnail": {
+                     "thumbnails": [
+                      {
+                       "url": "https://i.ytimg.com/vi/tstVideo051/hqdefault.jpg",
+                       "width": 226,
+                       "height": 226
+                      },
+                      {
+                       "url": "https://i.ytimg.com/vi/tstVideo051/hqdefault.jpg",
+                       "width": 302,
+                       "height": 302
+                      },
+                      {
+                       "url": "https://i.ytimg.com/vi/tstVideo051/hqdefault.jpg",
+                       "width": 544,
+                       "height": 544
+                      }
+                     ]
+                    },
+                    "style": "TILE_HEADER_STYLE_RECTANGULAR"
+                   }
+                  },
+                  "metadata": {
+                   "tileMetadataRenderer": {
+                    "title": {
+                     "runs": [
+                      {
+                       "text": "My Test Playlist",
+                       "navigationEndpoint": {
+                        "browseEndpoint": {
+                         "browseId": "VLPLtestPlaylist01"
+                        }
+                       }
+                      }
+                     ]
+                    },
+                    "lines": [
+                     {
+                      "lineRenderer": {
+                       "items": [
+                        {
+                         "lineItemRenderer": {
+                          "text": {
+                           "simpleText": "Test User"
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     },
+                     {
+                      "lineRenderer": {
+                       "items": [
+                        {
+                         "lineItemRenderer": {
+                          "text": {
+                           "simpleText": "Playlist"
+                          }
+                         }
+                        },
+                        {
+                         "lineItemRenderer": {
+                          "text": {
+                           "simpleText": "   "
+                          }
+                         }
+                        },
+                        {
+                         "lineItemRenderer": {
+                          "text": {
+                           "simpleText": "1 Titel"
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  "onSelectCommand": {
+                   "browseEndpoint": {
+                    "browseId": "VLPLtestPlaylist01"
+                   }
+                  },
+                  "contentId": "tstVideo051",
+                  "contentType": "TILE_CONTENT_TYPE_PLAYLIST"
+                 }
+                },
+                {
+                 "tileRenderer": {
+                  "style": "TILE_STYLE_YTLR_SQUARE",
+                  "header": {
+                   "tileHeaderRenderer": {
+                    "thumbnail": {
+                     "thumbnails": [
+                      {
+                       "url": "https://i.ytimg.com/vi/tstVideo052/hqdefault.jpg",
+                       "width": 200,
+                       "height": 200
+                      },
+                      {
+                       "url": "https://i.ytimg.com/vi/tstVideo052/hqdefault.jpg",
+                       "width": 400,
+                       "height": 400
+                      },
+                      {
+                       "url": "https://i.ytimg.com/vi/tstVideo052/hqdefault.jpg",
+                       "width": 800,
+                       "height": 800
+                      }
+                     ]
+                    },
+                    "style": "TILE_HEADER_STYLE_RECTANGULAR"
+                   }
+                  },
+                  "metadata": {
+                   "tileMetadataRenderer": {
+                    "title": {
+                     "runs": [
+                      {
+                       "text": "Mix – Test Mix",
+                       "navigationEndpoint": {
+                        "browseEndpoint": {
+                         "browseId": "VLRDATtestMix0001"
+                        }
+                       }
+                      }
+                     ]
+                    },
+                    "lines": [
+                     {
+                      "lineRenderer": {
+                       "items": [
+                        {
+                         "lineItemRenderer": {
+                          "text": {
+                           "simpleText": "Test Artist A, Test Artist B und weitere"
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  "onSelectCommand": {
+                   "watchPlaylistEndpoint": {
+                    "playlistId": "RDATtestMix0001",
+                    "params": "wAEB"
+                   }
+                  },
+                  "contentId": "RDATtestMix0001",
+                  "contentType": "TILE_CONTENT_TYPE_PLAYLIST"
+                 }
+                }
+               ],
+               "continuations": [
+                {
+                 "nextContinuationData": {
+                  "continuation": "TEST_CONTINUATION_PLAYLISTS"
+                 }
+                }
+               ]
+              }
+             },
+             "continuation": {
+              "reloadContinuationData": {
+               "continuation": "TEST_RELOAD_TOKEN"
+              }
+             }
+            }
+           },
+           "icon": {
+            "iconType": "PLAYLISTS"
+           }
+          }
+         },
+         {
+          "tabRenderer": {
+           "endpoint": {
+            "browseEndpoint": {
+             "browseId": "FEmusic_liked_albums"
+            }
+           },
+           "title": "Alben",
+           "selected": false,
+           "content": {
+            "tvSurfaceContentRenderer": {
+             "continuation": {
+              "reloadContinuationData": {
+               "continuation": "TEST_RELOAD_TOKEN"
+              }
+             }
+            }
+           },
+           "icon": {
+            "iconType": "ALBUM"
+           }
+          }
+         },
+         {
+          "tabRenderer": {
+           "endpoint": {
+            "browseEndpoint": {
+             "browseId": "FEmusic_liked_videos"
+            }
+           },
+           "title": "Titel, die ich mag",
+           "selected": false,
+           "content": {
+            "tvSurfaceContentRenderer": {
+             "continuation": {
+              "reloadContinuationData": {
+               "continuation": "TEST_RELOAD_TOKEN"
+              }
+             }
+            }
+           },
+           "icon": {
+            "iconType": "LIKE"
+           }
+          }
+         },
+         {
+          "tabRenderer": {
+           "endpoint": {
+            "browseEndpoint": {
+             "browseId": "FEmusic_library_corpus_artists"
+            }
+           },
+           "title": "Abos",
+           "selected": false,
+           "content": {
+            "tvSurfaceContentRenderer": {
+             "continuation": {
+              "reloadContinuationData": {
+               "continuation": "TEST_RELOAD_TOKEN"
+              }
+             }
+            }
+           },
+           "icon": {
+            "iconType": "SUBSCRIPTIONS"
+           }
+          }
+         },
+         {
+          "tabRenderer": {
+           "endpoint": {
+            "browseEndpoint": {
+             "browseId": "FEmusic_library_privately_owned_tracks"
+            }
+           },
+           "title": "Hochgeladene Titel",
+           "selected": false,
+           "content": {
+            "tvSurfaceContentRenderer": {
+             "continuation": {
+              "reloadContinuationData": {
+               "continuation": "TEST_RELOAD_TOKEN"
+              }
+             }
+            }
+           },
+           "icon": {
+            "iconType": "MUSIC"
+           }
+          }
+         },
+         {
+          "tabRenderer": {
+           "endpoint": {
+            "browseEndpoint": {
+             "browseId": "FEmusic_library_privately_owned_releases"
+            }
+           },
+           "title": "Hochgeladene Alben",
+           "selected": false,
+           "content": {
+            "tvSurfaceContentRenderer": {
+             "continuation": {
+              "reloadContinuationData": {
+               "continuation": "TEST_RELOAD_TOKEN"
+              }
+             }
+            }
+           },
+           "icon": {
+            "iconType": "ALBUM"
+           }
+          }
+         },
+         {
+          "tabRenderer": {
+           "endpoint": {
+            "browseEndpoint": {
+             "browseId": "FEmusic_library_privately_owned_artists"
+            }
+           },
+           "title": "Hochgeladene Künstler",
+           "selected": false,
+           "content": {
+            "tvSurfaceContentRenderer": {
+             "continuation": {
+              "reloadContinuationData": {
+               "continuation": "TEST_RELOAD_TOKEN"
+              }
+             }
+            }
+           },
+           "icon": {
+            "iconType": "PERSON"
+           }
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "title": {
+      "runs": [
+       {
+        "text": "Deine Mediathek"
+       }
+      ]
+     },
+     "style": "TV_SECONDARY_NAV_RENDERER_STYLE_CHIPS"
+    }
+   }
+  }
+ }
+}

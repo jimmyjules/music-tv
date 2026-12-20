@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="oauth_subtitle">Mit deinem Google-Konto auf dem Handy oder Computer anmelden</string>
+    <string name="oauth_step_open">1. Öffne auf dem Handy oder Computer</string>
+    <string name="oauth_step_enter">2. Gib diesen Code ein:</string>
+    <string name="oauth_code_valid">Code gültig für %1$d:%2$02d – danach erscheint automatisch ein neuer</string>
+    <string name="oauth_waiting">Warte auf Bestätigung…</string>
+    <string name="oauth_requesting">Code wird abgerufen…</string>
+    <string name="oauth_scan">…oder den QR-Code scannen</string>
+    <string name="oauth_other_methods">Andere Anmeldemethoden</string>
+    <string name="oauth_use_code">Mit Code anmelden</string>
+    <string name="oauth_not_available">Die Anmeldung mit Code ist in dieser Version der App nicht verfügbar.</string>
+    <string name="oauth_err_denied">Die Anmeldung wurde auf der Google-Seite abgelehnt. Drücke „Erneut versuchen“ für einen neuen Code.</string>
+    <string name="oauth_err_failed">Die Google-Anmeldung ist fehlgeschlagen. Bitte versuche es erneut oder nutze eine andere Anmeldemethode.</string>
+    <string name="oauth_generic_account">Google-Konto</string>
+    <string name="oauth_login_type_oauth">Angemeldet mit Google-Code (google.com/device)</string>
+    <string name="oauth_login_type_cookie">Angemeldet mit Browser-Anmeldedaten (Cookies)</string>
+    <string name="oauth_session_expired">Deine Google-Anmeldung ist abgelaufen oder wurde widerrufen. Bitte melde dich erneut an.</string>
+    <string name="oauth_action_like">Mag ich</string>
+    <string name="action_open">Öffnen</string>
+    <string name="oauth_liked">Zu „Musik, die ich mag“ hinzugefügt</string>
+    <string name="oauth_like_failed">Song konnte nicht mit „Mag ich“ markiert werden</string>
+</resources>

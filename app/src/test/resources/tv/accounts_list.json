@@ -1,0 +1,51 @@
+{
+ "contents": [
+  {
+   "accountSectionListRenderer": {
+    "contents": [
+     {
+      "accountItemSectionRenderer": {
+       "contents": [
+        {
+         "accountItem": {
+          "accountName": {
+           "simpleText": "Test User"
+          },
+          "accountPhoto": {
+           "thumbnails": [
+            {
+             "url": "https://example.com/photo-88.jpg",
+             "width": 88,
+             "height": 88
+            },
+            {
+             "url": "https://example.com/photo-176.jpg",
+             "width": 176,
+             "height": 176
+            }
+           ]
+          },
+          "isSelected": true,
+          "isDisabled": false,
+          "hasChannel": true,
+          "accountByline": {
+           "simpleText": "test.user@example.com"
+          },
+          "channelHandle": {
+           "simpleText": "@testuser"
+          },
+          "shouldShowPremiumLogo": false,
+          "canSuperviseInForceKidsMode": true
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "selectText": {
+  "simpleText": "Ok"
+ }
+}

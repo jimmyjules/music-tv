@@ -58,7 +58,8 @@ fun HomeScreen() {
     val graph = AppGraph.get(LocalContext.current)
     val repo = graph.youtube
     val auth by graph.authStore.state.collectAsStateWithLifecycle()
-    val loggedIn = auth.isLoggedIn
+    // Personalized YT Music home needs a cookie login; OAuth (device code) logins get the public home.
+    val loggedIn = auth.isCookieLogin
     var chipParams by rememberSaveable { mutableStateOf<String?>(null) }
     val vm: SectionsVm = viewModel(key = "home:$loggedIn:$chipParams") {
         SectionsVm(

@@ -19,6 +19,9 @@ name: Release
 #   SIGNING_KEY_ALIAS        key alias (e.g. musictv)
 #   SIGNING_KEY_PASSWORD     key password
 # Releases must ALWAYS be signed with the same key, otherwise the TV refuses to install the update.
+#
+# Google OAuth client (device-code sign-in, required for releases): read from Bitwarden together with the signing
+# values, or from the repository secrets MUSICTV_OAUTH_CLIENT_ID / MUSICTV_OAUTH_CLIENT_SECRET.
 
 on:
   push:
@@ -91,7 +94,7 @@ jobs:
           fi
           echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
 
-      - name: Load signing secrets from Bitwarden Secrets Manager
+      - name: Load signing and OAuth secrets from Bitwarden Secrets Manager
         if: steps.version.outputs.skip != 'true' && env.HAS_BWS == 'true'
         uses: bitwarden/sm-action@v3.0.1
         with:
@@ -101,6 +104,8 @@ jobs:
             66c810d4-f84e-45ea-8464-b52600ecb0e6 > BW_SIGNING_STORE_PASSWORD
             6342909f-6107-4553-ac17-b52600ecb1a5 > BW_SIGNING_KEY_ALIAS
             721ae2dc-c4c9-4606-a121-b52600ecb13a > BW_SIGNING_KEY_PASSWORD
+            da256bef-69af-41c1-9c60-b5260108e503 > MUSICTV_OAUTH_CLIENT_ID
+            c4c116a2-6e7c-4f4d-8419-b5260108f57b > MUSICTV_OAUTH_CLIENT_SECRET
 
       - name: Check signing secrets
         if: steps.version.outputs.skip != 'true'
@@ -117,6 +122,20 @@ jobs:
           [ -n "$KP" ] || { echo "::error::Secret SIGNING_KEY_PASSWORD is missing"; missing=1; }
           if [ "$missing" = 1 ]; then
             echo "::error::Releases must be signed with the same key every time - see README (Release erstellen)."
+            exit 1
+          fi
+
+      - name: Check OAuth client secrets
+        if: steps.version.outputs.skip != 'true'
+        env:
+          OAUTH_ID: ${{ env.MUSICTV_OAUTH_CLIENT_ID || secrets.MUSICTV_OAUTH_CLIENT_ID }}
+          OAUTH_SECRET: ${{ env.MUSICTV_OAUTH_CLIENT_SECRET || secrets.MUSICTV_OAUTH_CLIENT_SECRET }}
+        run: |
+          missing=0
+          [ -n "$OAUTH_ID" ] || { echo "::error::MUSICTV_OAUTH_CLIENT_ID is missing (Bitwarden or repository secret)"; missing=1; }
+          [ -n "$OAUTH_SECRET" ] || { echo "::error::MUSICTV_OAUTH_CLIENT_SECRET is missing (Bitwarden or repository secret)"; missing=1; }
+          if [ "$missing" = 1 ]; then
+            echo "::error::Without the OAuth client the Google sign-in with a code (default sign-in) would be missing."
             exit 1
           fi
 
@@ -159,6 +178,8 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ env.BW_SIGNING_STORE_PASSWORD || secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ env.BW_SIGNING_KEY_ALIAS || secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ env.BW_SIGNING_KEY_PASSWORD || secrets.SIGNING_KEY_PASSWORD }}
+          MUSICTV_OAUTH_CLIENT_ID: ${{ env.MUSICTV_OAUTH_CLIENT_ID || secrets.MUSICTV_OAUTH_CLIENT_ID }}
+          MUSICTV_OAUTH_CLIENT_SECRET: ${{ env.MUSICTV_OAUTH_CLIENT_SECRET || secrets.MUSICTV_OAUTH_CLIENT_SECRET }}
         run: ./gradlew --stacktrace assembleRelease
 
       - name: Verify signature and collect APKs

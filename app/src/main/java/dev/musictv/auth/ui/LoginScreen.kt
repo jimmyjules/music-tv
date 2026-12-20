@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,21 +55,39 @@ import dev.musictv.auth.LoginCheck
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class LoginMethod { PHONE, TV_WARNING, TV_WEBVIEW }
+private enum class LoginMethod { DEVICE, PHONE, TV_WARNING, TV_WEBVIEW }
 
 /**
- * Sign-in screen. Default: "sign in with phone/PC" via a LAN page (URL + QR + PIN); alternative: Google sign-in in a
- * WebView on the TV. Calls [onDone] after a successful login or when the user cancels / goes back.
+ * Sign-in screen. Default: Google device code (the TV shows a code, the user enters it at google.com/device);
+ * "Other sign-in methods": cookies via a LAN page for phone/PC (URL + QR + PIN) or Google sign-in in a WebView on
+ * the TV. Without an OAuth client in this build the phone/PC method is the default.
+ * Calls [onDone] after a successful login or when the user cancels / goes back.
  */
 @Composable
 fun LoginScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val graph = remember { AppGraph.get(context) }
     val controller = remember { LoginController(context, scope) }
     val server by controller.server.collectAsStateWithLifecycle()
     val status by controller.status.collectAsStateWithLifecycle()
-    var method by remember { mutableStateOf(LoginMethod.PHONE) }
+    val deviceAvailable = remember { graph.oauth.client.isConfigured }
+    var method by remember { mutableStateOf(if (deviceAvailable) LoginMethod.DEVICE else LoginMethod.PHONE) }
     var webLoading by remember { mutableStateOf(false) }
+    val device = remember { DeviceLoginController(graph.oauth, graph.okHttp) }
+    val deviceState by device.state.collectAsStateWithLifecycle()
+    var deviceRun by remember { mutableIntStateOf(0) }
+
+    // The device-code flow only polls while its screen is shown; leaving it cancels the polling.
+    if (method == LoginMethod.DEVICE) {
+        LaunchedEffect(deviceRun) { device.run() }
+    }
+    LaunchedEffect(deviceState) {
+        if (deviceState is DeviceLoginState.Success) {
+            delay(1_800)
+            onDone()
+        }
+    }
 
     // The LAN server only runs while the phone method is on screen.
     DisposableEffect(method) {
@@ -85,7 +104,19 @@ fun LoginScreen(onDone: () -> Unit) {
     }
 
     val current = status
+    val dev = deviceState
     when {
+        method == LoginMethod.DEVICE && dev is DeviceLoginState.Success ->
+            CenterMessage(stringResource(R.string.login_success, dev.name ?: stringResource(R.string.oauth_generic_account)))
+        method == LoginMethod.DEVICE -> {
+            BackHandler { onDone() }
+            DeviceLoginContent(
+                state = dev,
+                onRetry = { deviceRun++ },
+                onOtherMethods = { method = LoginMethod.PHONE },
+                onCancel = onDone,
+            )
+        }
         current is LoginStatus.ChooseAccount -> {
             BackHandler { onDone() }
             AccountChooser(current.check) { account -> controller.choose(current.check, account) }
@@ -129,12 +160,13 @@ fun LoginScreen(onDone: () -> Unit) {
             }
         }
         else -> {
-            BackHandler { onDone() }
+            BackHandler { if (deviceAvailable) method = LoginMethod.DEVICE else onDone() }
             PhoneLogin(
                 server = server,
                 status = current,
                 onRetry = { controller.restartServer() },
                 onUseTv = { method = LoginMethod.TV_WARNING },
+                onUseCode = if (deviceAvailable) ({ method = LoginMethod.DEVICE }) else null,
                 onCancel = onDone,
             )
         }
@@ -147,6 +179,7 @@ private fun PhoneLogin(
     status: LoginStatus,
     onRetry: () -> Unit,
     onUseTv: () -> Unit,
+    onUseCode: (() -> Unit)?,
     onCancel: () -> Unit,
 ) {
     val firstFocus = remember { FocusRequester() }
@@ -178,6 +211,10 @@ private fun PhoneLogin(
                     color = MaterialTheme.colorScheme.error)
                 else -> Text(stringResource(R.string.login_tv_loading), style = MaterialTheme.typography.titleMedium)
             }
+            if (onUseCode == null) {
+                Text(stringResource(R.string.oauth_not_available), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Spacer(Modifier.height(4.dp))
             StatusLine(status, waiting = server is PhoneServerState.Ready)
             Spacer(Modifier.height(12.dp))
@@ -191,6 +228,9 @@ private fun PhoneLogin(
                     Button(onClick = onUseTv, modifier = Modifier.focusRequester(firstFocus)) {
                         Text(stringResource(R.string.login_use_tv))
                     }
+                }
+                if (onUseCode != null) {
+                    OutlinedButton(onClick = onUseCode) { Text(stringResource(R.string.oauth_use_code)) }
                 }
                 OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.login_cancel)) }
             }
@@ -286,8 +326,10 @@ private fun CenterMessage(text: String) {
 @Composable
 fun AccountScreen(onLogin: () -> Unit) {
     val context = LocalContext.current
-    val authStore = remember { AppGraph.get(context).authStore }
+    val graph = remember { AppGraph.get(context) }
+    val authStore = graph.authStore
     val auth by authStore.state.collectAsStateWithLifecycle()
+    val sessionExpired by graph.oauth.sessionExpired.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
     LaunchedEffect(auth.isLoggedIn) { runCatching { focus.requestFocus() } }
 
@@ -297,19 +339,27 @@ fun AccountScreen(onLogin: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 AccountAvatar(auth.accountPhoto, 96)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(auth.accountName ?: "YouTube Music", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        auth.accountName ?: if (auth.isOAuthLogin) stringResource(R.string.oauth_generic_account) else "YouTube Music",
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
                     auth.accountEmail?.let {
                         Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     auth.accountHandle?.let {
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    Text(
+                        stringResource(if (auth.isOAuthLogin) R.string.oauth_login_type_oauth else R.string.oauth_login_type_cookie),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Button(
                     onClick = {
-                        authStore.logout()
+                        if (auth.isOAuthLogin) graph.oauth.signOut() else authStore.logout()
                         clearWebViewCookies()
                     },
                     modifier = Modifier.focusRequester(focus),
@@ -318,9 +368,19 @@ fun AccountScreen(onLogin: () -> Unit) {
             }
         } else {
             Text(stringResource(R.string.account_signed_out), style = MaterialTheme.typography.titleLarge)
+            if (sessionExpired) {
+                Text(stringResource(R.string.oauth_session_expired), style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error)
+            }
             Text(stringResource(R.string.account_signed_out_hint), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick = onLogin, modifier = Modifier.focusRequester(focus)) { Text(stringResource(R.string.account_sign_in)) }
+            Button(
+                onClick = {
+                    graph.oauth.clearExpiredHint()
+                    onLogin()
+                },
+                modifier = Modifier.focusRequester(focus),
+            ) { Text(stringResource(R.string.account_sign_in)) }
         }
     }
 }

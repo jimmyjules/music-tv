@@ -1,0 +1,254 @@
+{
+ "continuationContents": {
+  "playlistVideoListContinuation": {
+   "contents": [
+    {
+     "tileRenderer": {
+      "style": "TILE_STYLE_YTLR_VERTICAL_LIST",
+      "header": {
+       "tileHeaderRenderer": {
+        "thumbnail": {
+         "thumbnails": [
+          {
+           "url": "https://i.ytimg.com/vi/tstVideo011/hqdefault.jpg",
+           "width": 400,
+           "height": 225
+          },
+          {
+           "url": "https://i.ytimg.com/vi/tstVideo011/hqdefault.jpg",
+           "width": 640,
+           "height": 360
+          }
+         ]
+        },
+        "thumbnailOverlays": [
+         {
+          "thumbnailOverlayTimeStatusRenderer": {
+           "text": {
+            "simpleText": "4:34"
+           }
+          }
+         }
+        ],
+        "style": "TILE_HEADER_STYLE_RECTANGULAR"
+       }
+      },
+      "metadata": {
+       "tileMetadataRenderer": {
+        "title": {
+         "runs": [
+          {
+           "text": "Test Song 11",
+           "navigationEndpoint": {
+            "watchEndpoint": {
+             "videoId": "tstVideo011",
+             "playlistId": "LM",
+             "watchEndpointMusicSupportedConfigs": {
+              "watchEndpointMusicConfig": {
+               "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+              }
+             }
+            }
+           }
+          }
+         ]
+        },
+        "lines": [
+         {
+          "lineRenderer": {
+           "items": [
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "Test Artist 11"
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "   "
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "icon": {
+               "iconType": "PLAY_ARROW_OUTLINED"
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "857.087"
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "   "
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "vor 10 Jahren"
+              }
+             }
+            }
+           ],
+           "wrap": true
+          }
+         }
+        ]
+       }
+      },
+      "onSelectCommand": {
+       "watchEndpoint": {
+        "videoId": "tstVideo011",
+        "playlistId": "LM",
+        "watchEndpointMusicSupportedConfigs": {
+         "watchEndpointMusicConfig": {
+          "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+         }
+        }
+       }
+      },
+      "contentId": "tstVideo011",
+      "contentType": "TILE_CONTENT_TYPE_VIDEO"
+     }
+    },
+    {
+     "tileRenderer": {
+      "style": "TILE_STYLE_YTLR_VERTICAL_LIST",
+      "header": {
+       "tileHeaderRenderer": {
+        "thumbnail": {
+         "thumbnails": [
+          {
+           "url": "https://i.ytimg.com/vi/tstVideo012/hqdefault.jpg",
+           "width": 226,
+           "height": 226
+          },
+          {
+           "url": "https://i.ytimg.com/vi/tstVideo012/hqdefault.jpg",
+           "width": 302,
+           "height": 302
+          },
+          {
+           "url": "https://i.ytimg.com/vi/tstVideo012/hqdefault.jpg",
+           "width": 544,
+           "height": 544
+          }
+         ]
+        },
+        "thumbnailOverlays": [
+         {
+          "thumbnailOverlayTimeStatusRenderer": {
+           "text": {
+            "simpleText": "2:49"
+           }
+          }
+         }
+        ],
+        "style": "TILE_HEADER_STYLE_PADDED"
+       }
+      },
+      "metadata": {
+       "tileMetadataRenderer": {
+        "title": {
+         "runs": [
+          {
+           "text": "Test Song 12",
+           "navigationEndpoint": {
+            "watchEndpoint": {
+             "videoId": "tstVideo012",
+             "playlistId": "LM",
+             "watchEndpointMusicSupportedConfigs": {
+              "watchEndpointMusicConfig": {
+               "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+              }
+             }
+            }
+           }
+          }
+         ]
+        },
+        "lines": [
+         {
+          "lineRenderer": {
+           "items": [
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "Test Artist 12"
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "   "
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "Titel"
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "   "
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "icon": {
+               "iconType": "PLAY_ARROW_OUTLINED"
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "20 Mio."
+              }
+             }
+            }
+           ],
+           "wrap": true
+          }
+         }
+        ]
+       }
+      },
+      "onSelectCommand": {
+       "watchEndpoint": {
+        "videoId": "tstVideo012",
+        "playlistId": "LM",
+        "watchEndpointMusicSupportedConfigs": {
+         "watchEndpointMusicConfig": {
+          "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+         }
+        }
+       }
+      },
+      "contentId": "tstVideo012",
+      "contentType": "TILE_CONTENT_TYPE_VIDEO"
+     }
+    }
+   ],
+   "playlistId": "LM",
+   "isEditable": false,
+   "targetId": "LM"
+  }
+ }
+}
