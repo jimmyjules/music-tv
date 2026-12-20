@@ -1,0 +1,646 @@
+{
+ "contents": {
+  "tvBrowseRenderer": {
+   "content": {
+    "tvSurfaceContentRenderer": {
+     "content": {
+      "twoColumnRenderer": {
+       "leftColumn": {
+        "entityMetadataRenderer": {
+         "title": {
+          "simpleText": "Musik, die ich mag"
+         },
+         "buttons": [
+          {
+           "buttonRenderer": {
+            "text": {
+             "simpleText": "Informationen"
+            },
+            "icon": {
+             "iconType": "INFO_OUTLINE"
+            },
+            "command": {
+             "openPopupAction": {
+              "popup": {
+               "overlaySectionRenderer": {
+                "dismissalCommand": {
+                 "signalAction": {
+                  "signal": "POPUP_BACK"
+                 }
+                },
+                "overlay": {
+                 "overlayTwoPanelRenderer": {
+                  "actionPanel": {
+                   "overlayPanelRenderer": {
+                    "header": {
+                     "overlayPanelHeaderRenderer": {
+                      "title": {
+                       "simpleText": "Musik, die ich mag"
+                      },
+                      "subtitle": {
+                       "runs": [
+                        {
+                         "text": "Autom. Playlist • "
+                        },
+                        {
+                         "text": "Test User",
+                         "navigationEndpoint": {
+                          "browseEndpoint": {
+                           "browseId": "UCtestChannel0000000000a"
+                          }
+                         }
+                        },
+                        {
+                         "text": " • "
+                        },
+                        {
+                         "text": "2026"
+                        }
+                       ]
+                      },
+                      "additionalSubtitles": [
+                       {
+                        "simpleText": "26 Songs • 1 Stunde, 32 Minuten"
+                       }
+                      ]
+                     }
+                    },
+                    "content": {
+                     "scrollPaneRenderer": {
+                      "content": {
+                       "scrollPaneItemListRenderer": {
+                        "items": [
+                         {
+                          "overlayMessageRenderer": {
+                           "subtitle": {
+                            "simpleText": "Hier wird Musik angezeigt, die du in einer deiner YouTube-Apps mit „Mag ich“ bewertet hast. Das kannst du unter „Einstellungen“ ändern."
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  },
+                  "backButton": {
+                   "buttonRenderer": {
+                    "isDisabled": false,
+                    "command": {
+                     "signalAction": {
+                      "signal": "POPUP_BACK"
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              },
+              "popupType": "MODAL"
+             }
+            }
+           }
+          },
+          {
+           "toggleButtonRenderer": {
+            "isToggled": false,
+            "isDisabled": false,
+            "defaultIcon": {
+             "iconType": "BOOKMARK_BORDER"
+            },
+            "defaultText": {
+             "simpleText": "In Mediathek speichern"
+            },
+            "defaultServiceEndpoint": {
+             "authDeterminedCommand": {
+              "authenticatedCommand": {
+               "likeEndpoint": {
+                "status": "LIKE",
+                "target": {
+                 "playlistId": "LM"
+                }
+               }
+              },
+              "unauthenticatedCommand": {
+               "authRequiredCommand": {
+                "identityActionContext": {
+                 "eventTrigger": "ACCOUNT_EVENT_TRIGGER_SAVE_TO_LIBRARY",
+                 "nextEndpoint": {
+                  "commandExecutorCommand": {
+                   "commands": [
+                    {
+                     "signalAction": {
+                      "signal": "CLOSE_POPUP"
+                     }
+                    },
+                    {
+                     "likeEndpoint": {
+                      "status": "LIKE",
+                      "target": {
+                       "playlistId": "LM"
+                      }
+                     }
+                    }
+                   ]
+                  }
+                 }
+                }
+               }
+              }
+             }
+            },
+            "toggledIcon": {
+             "iconType": "BOOKMARK"
+            },
+            "toggledText": {
+             "simpleText": "Aus Mediathek entfernen"
+            },
+            "toggledServiceEndpoint": {
+             "authDeterminedCommand": {
+              "authenticatedCommand": {
+               "likeEndpoint": {
+                "status": "INDIFFERENT",
+                "target": {
+                 "playlistId": "LM"
+                }
+               }
+              },
+              "unauthenticatedCommand": {
+               "authRequiredCommand": {
+                "identityActionContext": {
+                 "eventTrigger": "ACCOUNT_EVENT_TRIGGER_SAVE_TO_LIBRARY",
+                 "nextEndpoint": {
+                  "commandExecutorCommand": {
+                   "commands": [
+                    {
+                     "signalAction": {
+                      "signal": "CLOSE_POPUP"
+                     }
+                    },
+                    {
+                     "likeEndpoint": {
+                      "status": "INDIFFERENT",
+                      "target": {
+                       "playlistId": "LM"
+                      }
+                     }
+                    }
+                   ]
+                  }
+                 }
+                }
+               }
+              }
+             }
+            },
+            "toggledAccessibilityData": {}
+           }
+          }
+         ],
+         "thumbnail": {
+          "thumbnails": [
+           {
+            "url": "https://i.ytimg.com/vi/tstVideo001/hqdefault.jpg",
+            "width": 384,
+            "height": 384
+           },
+           {
+            "url": "https://i.ytimg.com/vi/tstVideo001/hqdefault.jpg",
+            "width": 576,
+            "height": 576
+           },
+           {
+            "url": "https://i.ytimg.com/vi/tstVideo001/hqdefault.jpg",
+            "width": 1200,
+            "height": 1200
+           }
+          ]
+         },
+         "buttonLayout": "ENTITY_METADATA_BUTTON_LAYOUT_HORIZONTAL",
+         "bylines": [
+          {
+           "lineRenderer": {
+            "items": [
+             {
+              "lineItemRenderer": {
+               "text": {
+                "simpleText": "Autom. Playlist"
+               }
+              }
+             },
+             {
+              "lineItemRenderer": {
+               "text": {
+                "simpleText": "•"
+               }
+              }
+             },
+             {
+              "lineItemRenderer": {
+               "text": {
+                "simpleText": "Test User"
+               }
+              }
+             },
+             {
+              "lineItemRenderer": {
+               "text": {
+                "simpleText": "•"
+               }
+              }
+             },
+             {
+              "lineItemRenderer": {
+               "text": {
+                "simpleText": "26 Songs"
+               }
+              }
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       "rightColumn": {
+        "playlistVideoListRenderer": {
+         "contents": [
+          {
+           "tileRenderer": {
+            "style": "TILE_STYLE_YTLR_VERTICAL_LIST",
+            "header": {
+             "tileHeaderRenderer": {
+              "thumbnail": {
+               "thumbnails": [
+                {
+                 "url": "https://i.ytimg.com/vi/tstVideo001/hqdefault.jpg",
+                 "width": 400,
+                 "height": 225
+                },
+                {
+                 "url": "https://i.ytimg.com/vi/tstVideo001/hqdefault.jpg",
+                 "width": 800,
+                 "height": 450
+                }
+               ]
+              },
+              "thumbnailOverlays": [
+               {
+                "thumbnailOverlayTimeStatusRenderer": {
+                 "text": {
+                  "simpleText": "3:15"
+                 }
+                }
+               }
+              ],
+              "style": "TILE_HEADER_STYLE_RECTANGULAR"
+             }
+            },
+            "metadata": {
+             "tileMetadataRenderer": {
+              "title": {
+               "runs": [
+                {
+                 "text": "Test Song 1",
+                 "navigationEndpoint": {
+                  "watchEndpoint": {
+                   "videoId": "tstVideo001",
+                   "playlistId": "LM",
+                   "watchEndpointMusicSupportedConfigs": {
+                    "watchEndpointMusicConfig": {
+                     "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                    }
+                   }
+                  }
+                 }
+                }
+               ]
+              },
+              "lines": [
+               {
+                "lineRenderer": {
+                 "items": [
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "Test Artist 1"
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "   "
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "icon": {
+                     "iconType": "PLAY_ARROW_OUTLINED"
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "315.117"
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "   "
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "vor 12 Jahren"
+                    }
+                   }
+                  }
+                 ],
+                 "wrap": true
+                }
+               }
+              ]
+             }
+            },
+            "onSelectCommand": {
+             "watchEndpoint": {
+              "videoId": "tstVideo001",
+              "playlistId": "LM",
+              "watchEndpointMusicSupportedConfigs": {
+               "watchEndpointMusicConfig": {
+                "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+               }
+              }
+             }
+            },
+            "contentId": "tstVideo001",
+            "contentType": "TILE_CONTENT_TYPE_VIDEO"
+           }
+          },
+          {
+           "tileRenderer": {
+            "style": "TILE_STYLE_YTLR_VERTICAL_LIST",
+            "header": {
+             "tileHeaderRenderer": {
+              "thumbnail": {
+               "thumbnails": [
+                {
+                 "url": "https://i.ytimg.com/vi/tstVideo002/hqdefault.jpg",
+                 "width": 400,
+                 "height": 225
+                },
+                {
+                 "url": "https://i.ytimg.com/vi/tstVideo002/hqdefault.jpg",
+                 "width": 800,
+                 "height": 450
+                }
+               ]
+              },
+              "thumbnailOverlays": [
+               {
+                "thumbnailOverlayTimeStatusRenderer": {
+                 "text": {
+                  "simpleText": "2:56"
+                 }
+                }
+               }
+              ],
+              "style": "TILE_HEADER_STYLE_RECTANGULAR"
+             }
+            },
+            "metadata": {
+             "tileMetadataRenderer": {
+              "title": {
+               "runs": [
+                {
+                 "text": "Test Song 2",
+                 "navigationEndpoint": {
+                  "watchEndpoint": {
+                   "videoId": "tstVideo002",
+                   "playlistId": "LM",
+                   "watchEndpointMusicSupportedConfigs": {
+                    "watchEndpointMusicConfig": {
+                     "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+                    }
+                   }
+                  }
+                 }
+                }
+               ]
+              },
+              "lines": [
+               {
+                "lineRenderer": {
+                 "items": [
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "Test Artist 2"
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "   "
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "icon": {
+                     "iconType": "PLAY_ARROW_OUTLINED"
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "441 Mio."
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "   "
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "vor 6 Jahren"
+                    }
+                   }
+                  }
+                 ],
+                 "wrap": true
+                }
+               }
+              ]
+             }
+            },
+            "onSelectCommand": {
+             "watchEndpoint": {
+              "videoId": "tstVideo002",
+              "playlistId": "LM",
+              "watchEndpointMusicSupportedConfigs": {
+               "watchEndpointMusicConfig": {
+                "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+               }
+              }
+             }
+            },
+            "contentId": "tstVideo002",
+            "contentType": "TILE_CONTENT_TYPE_VIDEO"
+           }
+          },
+          {
+           "tileRenderer": {
+            "style": "TILE_STYLE_YTLR_VERTICAL_LIST",
+            "header": {
+             "tileHeaderRenderer": {
+              "thumbnail": {
+               "thumbnails": [
+                {
+                 "url": "https://i.ytimg.com/vi/tstVideo003/hqdefault.jpg",
+                 "width": 400,
+                 "height": 225
+                },
+                {
+                 "url": "https://i.ytimg.com/vi/tstVideo003/hqdefault.jpg",
+                 "width": 800,
+                 "height": 450
+                }
+               ]
+              },
+              "thumbnailOverlays": [
+               {
+                "thumbnailOverlayTimeStatusRenderer": {
+                 "text": {
+                  "simpleText": "43:21"
+                 }
+                }
+               }
+              ],
+              "style": "TILE_HEADER_STYLE_RECTANGULAR"
+             }
+            },
+            "metadata": {
+             "tileMetadataRenderer": {
+              "title": {
+               "runs": [
+                {
+                 "text": "Test Song 3",
+                 "navigationEndpoint": {
+                  "watchEndpoint": {
+                   "videoId": "tstVideo003",
+                   "playlistId": "LM",
+                   "watchEndpointMusicSupportedConfigs": {
+                    "watchEndpointMusicConfig": {
+                     "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                    }
+                   }
+                  }
+                 }
+                }
+               ]
+              },
+              "lines": [
+               {
+                "lineRenderer": {
+                 "items": [
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "Test Artist 3"
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "   "
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "icon": {
+                     "iconType": "PLAY_ARROW_OUTLINED"
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "21.833"
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "   "
+                    }
+                   }
+                  },
+                  {
+                   "lineItemRenderer": {
+                    "text": {
+                     "simpleText": "vor 9 Jahren"
+                    }
+                   }
+                  }
+                 ],
+                 "wrap": true
+                }
+               }
+              ]
+             }
+            },
+            "onSelectCommand": {
+             "watchEndpoint": {
+              "videoId": "tstVideo003",
+              "playlistId": "LM",
+              "watchEndpointMusicSupportedConfigs": {
+               "watchEndpointMusicConfig": {
+                "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+               }
+              }
+             }
+            },
+            "contentId": "tstVideo003",
+            "contentType": "TILE_CONTENT_TYPE_VIDEO"
+           }
+          }
+         ],
+         "playlistId": "LM",
+         "isEditable": false,
+         "continuations": [
+          {
+           "nextContinuationData": {
+            "continuation": "TEST_CONTINUATION_VLLM"
+           }
+          }
+         ],
+         "targetId": "LM"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

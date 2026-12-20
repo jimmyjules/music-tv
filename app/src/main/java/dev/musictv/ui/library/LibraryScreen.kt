@@ -42,7 +42,9 @@ import com.metrolist.innertubex.pages.moreSections
 import com.metrolist.innertubex.pages.playlistPage
 import dev.musictv.AppGraph
 import dev.musictv.R
+import dev.musictv.data.TvApiClient
 import dev.musictv.data.YouTubeRepository
+import dev.musictv.data.toItemsPage
 import dev.musictv.ui.LocalActions
 import dev.musictv.ui.common.EmptyState
 import dev.musictv.ui.common.ErrorState
@@ -61,12 +63,55 @@ import dev.musictv.ui.home.LoadMoreWhenNearEnd
 import dev.musictv.ui.theme.Dims
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-private enum class LibTab(val label: Int, val browseId: String) {
-    LIKED(R.string.lib_liked, "FEmusic_liked_videos"),
-    PLAYLISTS(R.string.lib_playlists, "FEmusic_liked_playlists"),
-    ALBUMS(R.string.lib_albums, "FEmusic_liked_albums"),
-    ARTISTS(R.string.lib_artists, "FEmusic_library_corpus_artists"),
-    HISTORY(R.string.lib_history, "FEmusic_history"),
+/** [tvBrowseId]: the same list in the TV API (TVHTML5 + OAuth), used for device-code logins. */
+private enum class LibTab(val label: Int, val browseId: String, val tvBrowseId: String) {
+    LIKED(R.string.lib_liked, "FEmusic_liked_videos", "VLLM"),
+    PLAYLISTS(R.string.lib_playlists, "FEmusic_liked_playlists", "FEmusic_liked_playlists"),
+    ALBUMS(R.string.lib_albums, "FEmusic_liked_albums", "FEmusic_liked_albums"),
+    ARTISTS(R.string.lib_artists, "FEmusic_library_corpus_artists", "FEmusic_library_corpus_artists"),
+    HISTORY(R.string.lib_history, "FEmusic_history", "FEhistory"),
+}
+
+/** TV API list paging: the header is the page's message (e.g. "History is paused"), shown when it is empty. */
+private fun tvItemsVm(tv: TvApiClient, tab: LibTab) = ItemsVm<String?>(
+    first = { runCatching { tv.browse(tab.tvBrowseId).let { it.message to it.toItemsPage() } } },
+    more = { c -> runCatching { tv.continuation(c.token).toItemsPage() } },
+)
+
+@Composable
+private fun TvTrackList(tv: TvApiClient, tab: LibTab, sf: ScreenFocus) {
+    val vm: ItemsVm<String?> = viewModel(key = "lib:tv:${tab.name}") { tvItemsVm(tv, tab) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val message by vm.header.collectAsStateWithLifecycle()
+    val actions = LocalActions.current
+    val listState = rememberLazyListState()
+    when {
+        state.loading -> LoadingState()
+        state.error != null -> ErrorState(state.error, onRetry = vm::reload)
+        state.items.isEmpty() -> EmptyState(message ?: stringResource(R.string.empty_generic))
+        else -> {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(vertical = 16.dp)) {
+                itemsIndexed(state.items, key = { i, it -> "$i:${it.id}" }) { i, item ->
+                    TrackRow(
+                        item = item,
+                        index = if (tab == LibTab.LIKED) i else null,
+                        onClick = { actions.open(item, state.items) },
+                        onLongClick = { actions.showMenu(item) },
+                        modifier = Modifier.padding(horizontal = Dims.ScreenPaddingH - 12.dp).restorableFocus(sf, "t/$i"),
+                    )
+                }
+                if (state.loadingMore) item { Spinner(Modifier.padding(start = Dims.ScreenPaddingH)) }
+            }
+            LoadMoreWhenNearEnd(listState, threshold = 8) { vm.loadMore() }
+        }
+    }
+}
+
+@Composable
+private fun TvGrid(tv: TvApiClient, tab: LibTab, sf: ScreenFocus) {
+    val vm: ItemsVm<String?> = viewModel(key = "lib:tv:${tab.name}") { tvItemsVm(tv, tab) }
+    val message by vm.header.collectAsStateWithLifecycle()
+    ItemsGrid(vm, sf, emptyText = message)
 }
 
 private fun BrowsePage.asItems(): ItemsPage<YTItem> =
@@ -106,10 +151,18 @@ fun LibraryScreen(onLogin: () -> Unit, onAccount: () -> Unit) {
             }
         }
         val t = LibTab.entries[tab]
-        when (t) {
-            LibTab.LIKED -> LikedSongs(graph.youtube, sf)
-            LibTab.HISTORY -> History(graph.youtube, sf)
-            else -> LibraryGrid(graph.youtube, t, sf)
+        if (auth.isOAuthLogin) {
+            // Device-code (OAuth) logins: the YouTube Music API rejects their tokens, the TV API serves the library.
+            when (t) {
+                LibTab.LIKED, LibTab.HISTORY -> TvTrackList(graph.tvApi, t, sf)
+                else -> TvGrid(graph.tvApi, t, sf)
+            }
+        } else {
+            when (t) {
+                LibTab.LIKED -> LikedSongs(graph.youtube, sf)
+                LibTab.HISTORY -> History(graph.youtube, sf)
+                else -> LibraryGrid(graph.youtube, t, sf)
+            }
         }
     }
     InitialFocus(sf, ready = true)
@@ -196,13 +249,18 @@ private fun LibraryGrid(repo: YouTubeRepository, tab: LibTab, sf: ScreenFocus) {
             more = { c -> repo.call { moreItems(c, setLogin = true) } },
         )
     }
+    ItemsGrid(vm, sf, emptyText = null)
+}
+
+@Composable
+private fun ItemsGrid(vm: ItemsVm<*>, sf: ScreenFocus, emptyText: String?) {
     val state by vm.state.collectAsStateWithLifecycle()
     val actions = LocalActions.current
     val gridState = rememberLazyGridState()
     when {
         state.loading -> LoadingState()
         state.error != null -> ErrorState(state.error, onRetry = vm::reload)
-        state.items.isEmpty() -> EmptyState(stringResource(R.string.empty_generic))
+        state.items.isEmpty() -> EmptyState(emptyText ?: stringResource(R.string.empty_generic))
         else -> {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(Dims.CardSize + 24.dp),

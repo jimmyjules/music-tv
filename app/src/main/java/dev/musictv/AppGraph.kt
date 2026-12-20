@@ -2,6 +2,9 @@ package dev.musictv
 
 import android.content.Context
 import dev.musictv.auth.AuthStore
+import dev.musictv.auth.oauth.DeviceAuthClient
+import dev.musictv.auth.oauth.OAuthSession
+import dev.musictv.data.TvApiClient
 import dev.musictv.data.SettingsStore
 import dev.musictv.data.YouTubeRepository
 import dev.musictv.playback.PlayerController
@@ -43,6 +46,23 @@ class AppGraph(val context: Context) {
     val authStore: AuthStore by lazy { AuthStore(context, appScope) }
     val youtube: YouTubeRepository by lazy { YouTubeRepository(httpClient, authStore, settings, appScope) }
     val player: PlayerController by lazy { PlayerControllerImpl(context, this) }
+
+    /** Google OAuth device-code login (tokens live in [authStore]). */
+    val oauth: OAuthSession by lazy {
+        OAuthSession(
+            client = DeviceAuthClient(okHttp, BuildConfig.OAUTH_CLIENT_ID, BuildConfig.OAUTH_CLIENT_SECRET),
+            state = { authStore.state.value },
+            update = authStore::update,
+            scope = appScope,
+        )
+    }
+
+    /** YouTube TV API with the OAuth bearer token: library / likes of device-code logins. */
+    val tvApi: TvApiClient by lazy {
+        TvApiClient(okHttp, accessToken = { force -> oauth.accessToken(force) }) {
+            youtube.innerTube.locale.let { it.hl to it.gl }
+        }
+    }
 
     companion object {
         fun get(context: Context): AppGraph = (context.applicationContext as MusicTvApp).graph

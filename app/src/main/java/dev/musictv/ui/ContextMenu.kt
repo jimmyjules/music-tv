@@ -19,6 +19,13 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.ThumbUp
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import dev.musictv.AppGraph
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -56,6 +63,10 @@ private data class MenuEntry(val icon: ImageVector, val label: Int, val action: 
 @Composable
 fun ItemContextMenu(item: YTItem, actions: UiActions, onDismiss: () -> Unit) {
     val p = actions.player
+    val context = LocalContext.current
+    val graph = remember { AppGraph.get(context) }
+    // Device-code (OAuth) logins: likes go through the TV API; private playlists cannot be queued by id.
+    val oauth = graph.authStore.state.value.isOAuthLogin
     val entries = buildList {
         when (item) {
             is SongItem, is EpisodeItem -> {
@@ -68,6 +79,16 @@ fun ItemContextMenu(item: YTItem, actions: UiActions, onDismiss: () -> Unit) {
                     add(MenuEntry(Icons.Filled.Person, R.string.action_go_to_artist) { actions.goArtist(a.id!!) })
                 }
                 song.album?.let { al -> add(MenuEntry(Icons.Filled.Album, R.string.action_go_to_album) { actions.goAlbum(al.id) }) }
+                if (oauth) {
+                    add(MenuEntry(Icons.Filled.ThumbUp, R.string.oauth_action_like) {
+                        graph.appScope.launch {
+                            val ok = runCatching { graph.tvApi.like(song.id) }.isSuccess
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(context, if (ok) R.string.oauth_liked else R.string.oauth_like_failed, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    })
+                }
             }
             is AlbumItem -> {
                 item.playlistId?.let { pid ->
@@ -80,7 +101,10 @@ fun ItemContextMenu(item: YTItem, actions: UiActions, onDismiss: () -> Unit) {
                     add(MenuEntry(Icons.Filled.Person, R.string.action_go_to_artist) { actions.goArtist(a.id!!) })
                 }
             }
-            is PlaylistItem -> {
+            is PlaylistItem -> if (oauth) {
+                // The playlist screen loads it through the TV API and plays the loaded songs.
+                add(MenuEntry(Icons.AutoMirrored.Filled.QueueMusic, R.string.action_open) { actions.open(item) })
+            } else {
                 add(MenuEntry(Icons.Filled.PlayArrow, R.string.action_play) { actions.playPlaylist(item.playlistId) })
                 add(MenuEntry(Icons.Filled.Shuffle, R.string.action_shuffle) { actions.playPlaylist(item.playlistId, shuffle = true) })
                 add(MenuEntry(Icons.Filled.Radio, R.string.action_start_radio) { actions.playPlaylist("RDAMPL${item.playlistId}") })

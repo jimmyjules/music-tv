@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,6 +8,19 @@ plugins {
 
 val appVersionName = providers.environmentVariable("APP_VERSION_NAME").orElse("0.1.0-dev").get()
 val appVersionCode = providers.environmentVariable("APP_VERSION_CODE").orElse("1").get().toInt()
+
+// Google OAuth client ("TVs and Limited Input devices") for the device-code sign-in. Injected at build time:
+// env MUSICTV_OAUTH_CLIENT_ID / MUSICTV_OAUTH_CLIENT_SECRET (release workflow, from Bitwarden), else
+// local.properties keys musictv.oauth.clientId / musictv.oauth.clientSecret. Empty -> device sign-in is hidden.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+}
+fun oauthValue(env: String, prop: String): String =
+    providers.environmentVariable(env).orNull?.trim()?.takeIf { it.isNotEmpty() }
+        ?: localProps.getProperty(prop)?.trim().orEmpty()
+fun String.asBuildConfigString(): String = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+val oauthClientId = oauthValue("MUSICTV_OAUTH_CLIENT_ID", "musictv.oauth.clientId")
+val oauthClientSecret = oauthValue("MUSICTV_OAUTH_CLIENT_SECRET", "musictv.oauth.clientSecret")
 
 android {
     namespace = "dev.musictv"
@@ -19,6 +34,8 @@ android {
         targetSdk = 35
         versionCode = appVersionCode
         versionName = appVersionName
+        buildConfigField("String", "OAUTH_CLIENT_ID", oauthClientId.asBuildConfigString())
+        buildConfigField("String", "OAUTH_CLIENT_SECRET", oauthClientSecret.asBuildConfigString())
     }
 
     signingConfigs {
