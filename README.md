@@ -112,6 +112,11 @@ base64 -w0 release.jks   # Ausgabe als SIGNING_KEYSTORE_BASE64 eintragen
 **niemals committen** (`*.jks` steht in `.gitignore`). Geht der Schlüssel verloren, können bestehende
 Installationen nicht mehr aktualisiert werden.
 
+
+### Signaturschlüssel (Bitwarden)
+
+Der Signaturschlüssel liegt im **Bitwarden Secrets Manager** (Projekt „Defaultt“, Secrets `MUSICTV_SIGNING_*`). Der Release-Workflow holt ihn dort mit `bitwarden/sm-action` ab. In GitHub ist dafür nur **ein** Repository-Secret nötig: `BWS_ACCESS_TOKEN` (Access Token eines Machine Accounts mit Lesezugriff auf das Projekt) unter *Settings → Secrets and variables → Actions*. Alternativ funktionieren weiterhin die vier Secrets `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
+
 ## Lokal bauen
 
 Voraussetzungen: JDK 21, Android SDK mit `platforms;android-37.2` und `build-tools;37.0.0`.
