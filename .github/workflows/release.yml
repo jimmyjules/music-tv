@@ -93,7 +93,7 @@ jobs:
 
       - name: Load signing secrets from Bitwarden Secrets Manager
         if: steps.version.outputs.skip != 'true' && env.HAS_BWS == 'true'
-        uses: bitwarden/sm-action@v3
+        uses: bitwarden/sm-action@v3.0.1
         with:
           access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
           secrets: |
