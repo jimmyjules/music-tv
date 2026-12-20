@@ -66,14 +66,15 @@ Die Anmeldedaten bleiben nur auf dem Gerät gespeichert. Abmelden geht jederzeit
 
 ## Release erstellen
 
-Releases werden automatisch von GitHub Actions gebaut, signiert und veröffentlicht:
+Releases werden automatisch von GitHub Actions gebaut, signiert und veröffentlicht. Standardweg: Versionsnummer in der Datei `VERSION` erhöhen und auf den Branch `release` pushen – der Workflow legt Tag und Release selbst an (existiert die Version schon, passiert nichts):
 
 ```bash
-git tag v0.1.0
-git push --tags
+echo 0.2.0 > VERSION
+git commit -am "Release 0.2.0"
+git push origin HEAD:main HEAD:release
 ```
 
-Alternativ: *Actions → Release → Run workflow* mit einer Versionsnummer (z. B. `0.2.0`).
+Alternativ: `git tag v0.2.0 && git push --tags` oder *Actions → Release → Run workflow* mit einer Versionsnummer.
 
 Der Workflow (`.github/workflows/release.yml`):
 
@@ -161,7 +162,7 @@ the D-pad remote. UX inspired by SmartTube, data layer built on InnerTubeX. It i
   unknown apps, then enter
   `https://github.com/jimmyjules/music-tv/releases/latest/download/music-tv.apk` (repository must be public).
   Later updates are offered by the built-in updater.
-- **Release:** `git tag v0.1.0 && git push --tags`. Needs the secrets `SIGNING_KEYSTORE_BASE64`,
+- **Release:** bump `VERSION` and push to the `release` branch (or push a tag `v0.1.0`). Needs the secrets `SIGNING_KEYSTORE_BASE64`,
   `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`; versionCode =
   MAJOR*10000 + MINOR*100 + PATCH.
 - **Build:** JDK 21 + Android SDK (platform 37.2, build-tools 37.0.0), `./gradlew assembleDebug`.
