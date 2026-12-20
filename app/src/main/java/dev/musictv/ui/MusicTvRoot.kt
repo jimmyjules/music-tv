@@ -1,7 +1,6 @@
 package dev.musictv.ui
 
 import android.app.Activity
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -27,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -169,22 +167,30 @@ fun MusicTvRoot() {
             }
         }
 
-        // Back on a drawer destination: first move to the drawer, then go Home, then double-Back exits.
-        var lastBack by remember { mutableLongStateOf(0L) }
+        // Back on a drawer destination: first move to the drawer, then go Home, then ask whether to exit.
+        var showExit by remember { mutableStateOf(false) }
         BackHandler(enabled = route != null && route in Routes.topLevel) {
             when {
                 !drawerFocused -> scope.launch { drawerRequesters.getValue(selectedRoute).safeRequest() }
                 route != Routes.HOME -> nav.navigateTop(Routes.HOME)
-                else -> {
-                    val now = System.currentTimeMillis()
-                    if (now - lastBack < 2000) {
-                        (context as? Activity)?.finish()
-                    } else {
-                        lastBack = now
-                        Toast.makeText(context, R.string.press_back_again, Toast.LENGTH_SHORT).show()
-                    }
-                }
+                else -> showExit = true
             }
+        }
+        if (showExit) {
+            val player = AppGraph.get(context).player
+            ExitDialog(
+                isPlaying = player.state.value.isPlaying,
+                onExitAndStop = {
+                    showExit = false
+                    player.stop()
+                    (context as? Activity)?.finish()
+                },
+                onExitKeepPlaying = {
+                    showExit = false
+                    (context as? Activity)?.finish()
+                },
+                onDismiss = { showExit = false },
+            )
         }
 
         menu.value?.let { req -> ItemContextMenu(req.item, actions, onDismiss = { menu.value = null }) }

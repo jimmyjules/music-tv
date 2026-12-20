@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exit_title">Exit Music TV?</string>
+    <string name="exit_message">Do you really want to close the app?</string>
+    <string name="exit_message_playing">Music is playing. Stop it or keep it playing in the background?</string>
+    <string name="exit_stop">Exit</string>
+    <string name="exit_keep_playing">Exit, keep playing in background</string>
+    <string name="exit_cancel">Cancel</string>
+    <string name="home_key_behavior">When leaving with the Home button</string>
+    <string name="home_key_continue">Keep playing</string>
+    <string name="home_key_pause">Pause</string>
+    <string name="home_key_stop">Stop</string>
+</resources>

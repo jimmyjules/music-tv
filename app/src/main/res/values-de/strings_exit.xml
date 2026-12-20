@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exit_title">Music TV beenden?</string>
+    <string name="exit_message">Möchtest du die App wirklich schließen?</string>
+    <string name="exit_message_playing">Es läuft gerade Musik. Stoppen oder im Hintergrund weiterspielen?</string>
+    <string name="exit_stop">Beenden</string>
+    <string name="exit_keep_playing">Beenden, im Hintergrund weiterspielen</string>
+    <string name="exit_cancel">Abbrechen</string>
+    <string name="home_key_behavior">Beim Verlassen mit der Home-Taste</string>
+    <string name="home_key_continue">Weiterspielen</string>
+    <string name="home_key_pause">Pausieren</string>
+    <string name="home_key_stop">Stoppen</string>
+</resources>

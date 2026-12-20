@@ -48,6 +48,7 @@ import dev.musictv.AppGraph
 import dev.musictv.BuildConfig
 import dev.musictv.R
 import dev.musictv.data.AudioQualitySetting
+import dev.musictv.data.HomeKeyBehavior
 import dev.musictv.data.Settings
 import dev.musictv.ui.common.InitialFocus
 import dev.musictv.ui.common.SectionTitle
@@ -115,6 +116,17 @@ fun SettingsScreen() {
                 modifier = Modifier.restorableFocus(sf, "autoplay"),
             )
         }
+        item {
+            SettingRow(
+                title = stringResource(R.string.home_key_behavior),
+                value = stringResource(homeKeyLabel(s.homeKeyBehavior)),
+                onClick = {
+                    val next = HomeKeyBehavior.entries[(s.homeKeyBehavior.ordinal + 1) % HomeKeyBehavior.entries.size]
+                    scope.launch { store.setHomeKeyBehavior(next) }
+                },
+                modifier = Modifier.restorableFocus(sf, "homekey"),
+            )
+        }
         item { SectionTitle(stringResource(R.string.settings_content), Modifier.padding(top = 16.dp), horizontalPadding = 0.dp) }
         item {
             SettingRow(
@@ -157,6 +169,12 @@ fun SettingsScreen() {
         "hl" -> ChoiceDialog(stringResource(R.string.content_language), languageChoices, s.contentLanguage, onPick = { v -> scope.launch { store.setContentLanguage(v) } }, onDismiss = { dialog = null })
         "gl" -> ChoiceDialog(stringResource(R.string.content_country), countryChoices, s.contentCountry, onPick = { v -> scope.launch { store.setContentCountry(v) } }, onDismiss = { dialog = null })
     }
+}
+
+private fun homeKeyLabel(b: HomeKeyBehavior) = when (b) {
+    HomeKeyBehavior.CONTINUE -> R.string.home_key_continue
+    HomeKeyBehavior.PAUSE -> R.string.home_key_pause
+    HomeKeyBehavior.STOP -> R.string.home_key_stop
 }
 
 private fun qualityLabel(q: AudioQualitySetting) = when (q) {

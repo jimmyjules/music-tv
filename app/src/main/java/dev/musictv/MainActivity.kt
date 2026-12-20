@@ -4,17 +4,39 @@ import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import dev.musictv.data.HomeKeyBehavior
+import kotlinx.coroutines.launch
 import dev.musictv.ui.MusicTvRoot
 import dev.musictv.ui.theme.MusicTvTheme
 
 class MainActivity : ComponentActivity() {
+    private var homeKeyBehavior = HomeKeyBehavior.CONTINUE
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            AppGraph.get(this@MainActivity).settings.settings.collect { homeKeyBehavior = it.homeKeyBehavior }
+        }
         setContent {
             MusicTvTheme {
                 MusicTvRoot()
                 dev.musictv.update.UpdateOnStartupDialog()
             }
+        }
+    }
+
+    /**
+     * Called when the user leaves the app on purpose (Home button, opening another app) –
+     * not for the screensaver, so music keeps playing there.
+     */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        val player = AppGraph.get(this).player
+        when (homeKeyBehavior) {
+            HomeKeyBehavior.CONTINUE -> Unit
+            HomeKeyBehavior.PAUSE -> player.pause()
+            HomeKeyBehavior.STOP -> player.stop()
         }
     }
 
