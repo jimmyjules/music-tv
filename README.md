@@ -5,6 +5,9 @@ komplett mit der Fernbedienung (D-Pad) bedienbar. Die TV-Oberfläche ist von
 [SmartTube](https://github.com/yuliskov/SmartTube) inspiriert, die Daten- und Stream-Schicht basiert auf
 [InnerTubeX](https://github.com/MetrolistGroup/innertubex).
 
+> **Installation auf dem Fire TV:** In der App **Downloader** einfach den Code **`3132481`** eingeben.
+> (Kurzlink: [aftv.news/3132481](https://aftv.news/3132481) – zeigt immer auf die neueste Version.)
+
 Music TV ist **keine** gepatchte YouTube-Music-App, sondern ein eigener Client. Es wird keine App von Google
 verändert oder weiterverteilt.
 
@@ -33,14 +36,14 @@ verändert oder weiterverteilt.
    **Downloader** auf **EIN** stellen.
    (Bei älteren Fire-OS-Versionen heißt der Punkt „Apps unbekannter Herkunft“ und gilt für alle Apps.)
 4. **APK herunterladen**
-   Downloader öffnen und als URL eingeben:
+   Downloader öffnen und ins URL-Feld den Code eingeben:
 
    ```
-   https://github.com/jimmyjules/music-tv/releases/latest/download/music-tv.apk
+   3132481
    ```
 
-   Diese Adresse zeigt immer auf die neueste Version. Tipp: Auf [aftv.news](https://aftv.news) kann man
-   sich für diese URL einen kurzen Zahlencode erzeugen, den man im Downloader statt der langen URL eintippt.
+   Alternativ die volle Adresse `https://github.com/jimmyjules/music-tv/releases/latest/download/music-tv.apk`
+   (oder den Kurzlink `aftv.news/3132481`). Code und Adresse zeigen immer auf die neueste Version.
 5. **Installieren**
    Nach dem Download auf **Installieren** klicken, danach **Öffnen**. Die APK im Downloader kann
    anschließend gelöscht werden.
@@ -164,8 +167,8 @@ the D-pad remote. UX inspired by SmartTube, data layer built on InnerTubeX. It i
 
 - **Install on Fire TV:** enable developer options (Settings → My Fire TV → About → click the device name 7×),
   install *Downloader* (AFTVnews) from the Amazon Appstore, allow it under Developer options → Install
-  unknown apps, then enter
-  `https://github.com/jimmyjules/music-tv/releases/latest/download/music-tv.apk` (repository must be public).
+  unknown apps, then enter the Downloader code **3132481** (= aftv.news/3132481 →
+  `https://github.com/jimmyjules/music-tv/releases/latest/download/music-tv.apk`).
   Later updates are offered by the built-in updater.
 - **Release:** bump `VERSION` and push to the `release` branch (or push a tag `v0.1.0`). Needs the secrets `SIGNING_KEYSTORE_BASE64`,
   `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`; versionCode =

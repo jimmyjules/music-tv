@@ -187,6 +187,10 @@ jobs:
           name: Music TV ${{ steps.version.outputs.name }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
+          body: |
+            **Installation auf dem Fire TV / Android TV:** In der App *Downloader* den Code **`3132481`** eingeben
+            (Kurzlink [aftv.news/3132481](https://aftv.news/3132481), zeigt immer auf die neueste Version).
+            Bereits installiert? Einstellungen → Nach Updates suchen.
           prerelease: ${{ steps.version.outputs.prerelease }}
           make_latest: ${{ steps.version.outputs.prerelease == 'true' && 'false' || 'true' }}
           fail_on_unmatched_files: true
