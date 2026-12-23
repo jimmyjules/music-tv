@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mood_mix">Dynamischer Mix</string>
+    <string name="mood_mix_building">Mix wird erstellt…</string>
+    <string name="mood_mix_hint">Ein frischer Mix aus vielen Playlists dieser Kategorie – jedes Mal anders.</string>
+    <string name="mood_mix_failed">Mix konnte nicht erstellt werden. Bitte erneut versuchen.</string>
+    <string name="mood_top_shuffle">Zufallswiedergabe: %1$s</string>
+    <string name="mood_shelf_popular">Beliebte Community-Playlists</string>
+    <string name="mood_shelf_fresh">Neu &amp; aktuell</string>
+    <string name="mood_shelf_more_curated">Weitere kuratierte Playlists</string>
+</resources>
