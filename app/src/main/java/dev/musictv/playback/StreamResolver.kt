@@ -8,6 +8,7 @@ import dev.musictv.data.AudioQualitySetting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -51,20 +52,25 @@ class StreamResolver(
             else CompletableDeferred<ExtractedStream>().also { inFlight[videoId] = it } to true
         }
         if (!owner) return deferred.await()
-        try {
-            val stream = withContext(Dispatchers.IO) { doResolve(videoId, quality) }
-            synchronized(lock) {
-                cache[videoId] = Entry(stream, validUntil(stream), quality)
-                while (cache.size > MAX_ENTRIES) cache.remove(cache.keys.first())
+        // The resolution is shared: cancelling the caller that started it (e.g. a prefetch cancelled
+        // because the user skipped onto exactly that track) must not fail the loader waiting on it.
+        withContext(NonCancellable + Dispatchers.IO) {
+            try {
+                val stream = doResolve(videoId, quality)
+                synchronized(lock) {
+                    cache[videoId] = Entry(stream, validUntil(stream), quality)
+                    while (cache.size > MAX_ENTRIES) cache.remove(cache.keys.first())
+                }
+                deferred.complete(stream)
+            } catch (e: Throwable) {
+                deferred.completeExceptionally(
+                    if (e is CancellationException) StreamUnavailableException("Stream resolution cancelled", e) else e,
+                )
+            } finally {
+                synchronized(lock) { if (inFlight[videoId] === deferred) inFlight.remove(videoId) }
             }
-            deferred.complete(stream)
-            return stream
-        } catch (e: Throwable) {
-            deferred.completeExceptionally(e)
-            throw e
-        } finally {
-            synchronized(lock) { if (inFlight[videoId] === deferred) inFlight.remove(videoId) }
         }
+        return deferred.await()
     }
 
     /** Blocking variant for Media3 loader threads. */
