@@ -67,8 +67,14 @@ class LoginController(
     private val checkMutex = Mutex()
     @Volatile private var lan: LanLoginServer? = null
 
+    /** Bumped by [stopServer]; a start that finishes after a stop (or after the screen left) closes its server again. */
+    private val serverGeneration = java.util.concurrent.atomic.AtomicInteger()
+    private var startingGeneration = -1
+
     fun startServer() {
-        if (lan != null) return
+        val generation = serverGeneration.get()
+        if (lan != null || startingGeneration == generation) return
+        startingGeneration = generation
         _server.value = PhoneServerState.Starting
         scope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -79,20 +85,30 @@ class LoginController(
                         _server.value = PhoneServerState.Failed(R.string.login_err_locked)
                         stopServerSoon()
                     }
-                    lan = srv
+                    val stale = synchronized(serverGeneration) {
+                        (serverGeneration.get() != generation || lan != null).also { if (!it) lan = srv }
+                    }
+                    if (stale) {
+                        // Stopped (or the screen was left) while we were starting: don't leave the port open.
+                        runCatching { srv.stop() }
+                        return@withContext null
+                    }
                     val url = "http://$host:${srv.listeningPort}/"
                     PhoneServerState.Ready(url, srv.pin, QrCode.bitmap(url).asImageBitmap())
                 } catch (e: Exception) {
                     PhoneServerState.Failed(R.string.login_server_failed)
                 }
             }
-            _server.value = result
+            if (result != null && serverGeneration.get() == generation) _server.value = result
         }
     }
 
     fun stopServer() {
-        lan?.let { runCatching { it.stop() } }
-        lan = null
+        synchronized(serverGeneration) {
+            serverGeneration.incrementAndGet()
+            lan?.let { runCatching { it.stop() } }
+            lan = null
+        }
         if (_server.value !is PhoneServerState.Failed) _server.value = PhoneServerState.Stopped
     }
 

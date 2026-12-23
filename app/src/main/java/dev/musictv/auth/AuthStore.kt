@@ -95,12 +95,12 @@ class AuthStore(private val context: Context, private val scope: CoroutineScope)
 
     @Synchronized
     fun update(transform: (AuthState) -> AuthState) {
-        val new = transform(_state.value)
-        _state.value = new
+        _state.value = transform(_state.value)
         scope.launch {
-            // Always persist the latest state, so overlapping writes (e.g. a token refresh) cannot store a stale one.
-            val new = _state.value
             context.authDataStore.edit { p ->
+                // Read the latest state inside the (serialized) edit: launches can run out of order on Default, so a
+                // value read before edit() could be older than one an earlier-finishing launch already stored.
+                val new = _state.value
                 fun put(k: androidx.datastore.preferences.core.Preferences.Key<String>, v: String?) {
                     if (v == null) p.remove(k) else p[k] = v
                 }

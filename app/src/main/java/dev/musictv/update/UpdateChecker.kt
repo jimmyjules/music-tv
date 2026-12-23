@@ -96,7 +96,11 @@ class UpdateChecker private constructor(
                     when {
                         info == null -> UpdateState.Failed(UpdateState.Reason.NO_APK)
                         SemVer.isNewer(info.version, currentVersion) -> UpdateState.Available(info)
-                        else -> UpdateState.UpToDate
+                        else -> {
+                            // The APK of an update that is installed by now is ~10 MB of dead weight in the cache.
+                            withContext(Dispatchers.IO) { File(context.cacheDir, UPDATE_DIR).deleteRecursively() }
+                            UpdateState.UpToDate
+                        }
                     }
                 },
                 onFailure = { e ->
@@ -209,15 +213,26 @@ class UpdateChecker private constructor(
         val target = File(dir, APK_ASSET_NAME)
         val partial = File(dir, "$APK_ASSET_NAME.part")
         val request = Request.Builder().url(info.downloadUrl).header("User-Agent", "music-tv-updater").build()
+        try {
+            downloadTo(request, partial, info)
+        } catch (e: Throwable) {
+            partial.delete() // don't leave a half APK behind (failure or cancellation)
+            throw e
+        }
+        if (!partial.renameTo(target)) throw IOException("rename failed")
+        target
+    }
+
+    private suspend fun downloadTo(request: Request, partial: File, info: UpdateInfo) = withContext(Dispatchers.IO) {
         okHttp.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             val body = response.body
             val total = body.contentLength().takeIf { it > 0 } ?: info.sizeBytes
             var lastEmit = -1
+            var done = 0L
             body.byteStream().use { input ->
                 partial.outputStream().use { output ->
                     val buffer = ByteArray(64 * 1024)
-                    var done = 0L
                     while (true) {
                         ensureActive()
                         val n = input.read(buffer)
@@ -233,10 +248,10 @@ class UpdateChecker private constructor(
                         }
                     }
                 }
+                    // A dropped connection ends the stream early: never hand a truncated APK to the installer.
+                    if (total != null && done != total) throw IOException("download incomplete ($done of $total bytes)")
             }
         }
-        if (!partial.renameTo(target)) throw IOException("rename failed")
-        target
     }
 
     companion object {

@@ -3,10 +3,18 @@ package dev.musictv.playback
 import com.metrolist.innertubex.extraction.ExtractedStream
 import dev.musictv.data.AudioQualitySetting
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlin.time.Instant
 
 class StreamResolverTest {
@@ -48,6 +56,24 @@ class StreamResolverTest {
         quality = AudioQualitySetting.LOW
         resolver.resolveBlocking("a")
         assertEquals(4, calls)
+    }
+
+    @Test
+    fun cancellingTheStartingCallerDoesNotFailOtherWaiters() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        val r = StreamResolver(
+            extract = { id, _, _ -> started.complete(Unit); gate.await(); stream(id, null) },
+            clock = { now },
+        )
+        val prefetch = launch(Dispatchers.Default) { r.prefetch("a") }
+        started.await()
+        val player = async(Dispatchers.Default) { r.resolve("a") }
+        delay(50) // let the second caller join the in-flight resolution
+        prefetch.cancel()
+        gate.complete(Unit)
+        assertEquals("a", withTimeout(5_000) { player.await() }.videoId)
+        assertNotNull(r.cached("a"))
     }
 
     @Test

@@ -23,9 +23,7 @@ import androidx.compose.material.icons.filled.ThumbUp
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import dev.musictv.AppGraph
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import dev.musictv.data.Likes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -79,13 +77,11 @@ fun ItemContextMenu(item: YTItem, actions: UiActions, onDismiss: () -> Unit) {
                     add(MenuEntry(Icons.Filled.Person, R.string.action_go_to_artist) { actions.goArtist(a.id!!) })
                 }
                 song.album?.let { al -> add(MenuEntry(Icons.Filled.Album, R.string.action_go_to_album) { actions.goAlbum(al.id) }) }
-                if (oauth) {
+                if (graph.authStore.state.value.isLoggedIn) {
+                    // Through Likes, so Now Playing shows the song as liked afterwards.
                     add(MenuEntry(Icons.Filled.ThumbUp, R.string.oauth_action_like) {
-                        graph.appScope.launch {
-                            val ok = runCatching { graph.tvApi.like(song.id) }.isSuccess
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(context, if (ok) R.string.oauth_liked else R.string.oauth_like_failed, Toast.LENGTH_SHORT).show()
-                            }
+                        Likes.get(context).setLiked(song.id, true) { ok ->
+                            Toast.makeText(context.applicationContext, if (ok) R.string.oauth_liked else R.string.oauth_like_failed, Toast.LENGTH_SHORT).show()
                         }
                     })
                 }
