@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_like">Mag ich</string>
+    <string name="action_unlike">„Mag ich“ entfernen</string>
+    <string name="like_failed">„Mag ich“ konnte nicht geändert werden</string>
+</resources>

@@ -47,6 +47,7 @@ import dev.musictv.ui.common.TrackRow
 import dev.musictv.ui.common.rememberScreenFocus
 import dev.musictv.ui.common.restorableFocus
 import dev.musictv.ui.home.LoadMoreWhenNearEnd
+import dev.musictv.ui.player.rememberCurrentVideoId
 import dev.musictv.ui.theme.Dims
 
 private fun List<YTItem>.songs(): List<SongItem> = mapNotNull { (it as? SongItem) ?: (it as? EpisodeItem)?.asSong() }
@@ -55,9 +56,9 @@ private fun notFound(): Nothing = throw IllegalStateException("Not found")
 
 @Composable
 private fun currentVideoId(): String? {
-    val player = AppGraph.get(LocalContext.current).player
-    val st by player.state.collectAsStateWithLifecycle()
-    return st.nowPlaying?.videoId
+    // Only the videoId: collecting the whole player state would recompose the page on every position tick.
+    val id by rememberCurrentVideoId(AppGraph.get(LocalContext.current).player)
+    return id
 }
 
 /** Vertical track list rows; selecting one plays [items] starting at it. */

@@ -40,9 +40,15 @@ import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.outlined.ThumbUp
+import android.widget.Toast
+import dev.musictv.data.Likes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -117,7 +123,9 @@ private const val DIM_AFTER_MS = 45_000L
 @Composable
 fun NowPlayingScreen(onBack: () -> Unit) {
     val player = AppGraph.get(LocalContext.current).player
-    val st by player.state.collectAsStateWithLifecycle()
+    // Position is collected separately: only the seek bar / lyrics read it, the rest doesn't recompose every tick.
+    val st by rememberPlayerStateWithoutPosition(player)
+    val position = rememberPlayerPosition(player)
     val np = st.nowPlaying
 
     // Keep the TV awake while this screen is visible.
@@ -178,7 +186,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                     Text(st.error!!, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, maxLines = 2)
                 }
                 Spacer(Modifier.height(20.dp))
-                SeekBar(st, onSeek = { player.seekBy(it) })
+                SeekBar(st, position, onSeek = { player.seekBy(it) })
                 Spacer(Modifier.height(16.dp))
                 Controls(st, playFocus, panel, onPanel = { panel = it }, onMore = { showMore = true })
             }
@@ -192,7 +200,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                 )
                 when (panel) {
                     Panel.QUEUE -> QueuePanel(st)
-                    Panel.LYRICS -> LyricsPanel(np.videoId, st.positionMs)
+                    Panel.LYRICS -> LyricsPanel(np.videoId, position)
                 }
             }
         }
@@ -216,7 +224,7 @@ fun NowPlayingScreen(onBack: () -> Unit) {
 
 /** Focusable progress bar: D-pad left/right seeks ±10 s. */
 @Composable
-private fun SeekBar(st: PlayerUiState, onSeek: (Long) -> Unit) {
+private fun SeekBar(st: PlayerUiState, position: State<Long>, onSeek: (Long) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val duration = st.durationMs.takeIf { it > 0 } ?: st.nowPlaying?.durationMs ?: 0
     Column(Modifier.fillMaxWidth()) {
@@ -238,16 +246,22 @@ private fun SeekBar(st: PlayerUiState, onSeek: (Long) -> Unit) {
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            ProgressLine(st.positionMs, duration, Modifier.fillMaxWidth().height(if (focused) 6.dp else 4.dp), color = if (focused) Color.White else MusicColors.Accent)
+            ProgressLine({ fraction(position.value, duration) }, Modifier.fillMaxWidth().height(if (focused) 6.dp else 4.dp), color = if (focused) Color.White else MusicColors.Accent)
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-            Text(formatDuration(st.positionMs), style = MaterialTheme.typography.bodySmall, color = MusicColors.OnSurfaceDim)
+            PositionText(position)
             Spacer(Modifier.weight(1f))
             if (focused) Text(stringResource(R.string.seek_hint), style = MaterialTheme.typography.bodySmall, color = MusicColors.OnSurfaceDim)
             Spacer(Modifier.weight(1f))
             Text(formatDuration(duration), style = MaterialTheme.typography.bodySmall, color = MusicColors.OnSurfaceDim)
         }
     }
+}
+
+/** Own scope: only this text recomposes on position ticks. */
+@Composable
+private fun PositionText(position: State<Long>) {
+    Text(formatDuration(position.value), style = MaterialTheme.typography.bodySmall, color = MusicColors.OnSurfaceDim)
 }
 
 @Composable
@@ -278,7 +292,29 @@ private fun Controls(st: PlayerUiState, playFocus: FocusRequester, panel: Panel,
         Spacer(Modifier.width(12.dp))
         CtrlButton(Icons.AutoMirrored.Filled.QueueMusic, stringResource(R.string.queue), active = panel == Panel.QUEUE) { onPanel(Panel.QUEUE) }
         CtrlButton(Icons.Filled.Lyrics, stringResource(R.string.lyrics), active = panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
+        st.nowPlaying?.let { LikeButton(it.videoId) }
         CtrlButton(Icons.Filled.MoreHoriz, stringResource(R.string.more)) { onMore() }
+    }
+}
+
+/** Like / unlike for signed-in users (optimistic; the initial state is unknown, so it starts as "not liked"). */
+@Composable
+private fun LikeButton(videoId: String) {
+    val context = LocalContext.current
+    val graph = AppGraph.get(context)
+    val auth by graph.authStore.state.collectAsStateWithLifecycle()
+    if (!auth.isLoggedIn) return
+    val likes = remember { Likes.get(context) }
+    val known by likes.liked.collectAsStateWithLifecycle()
+    val liked = known[videoId] == true
+    CtrlButton(
+        if (liked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+        stringResource(if (liked) R.string.action_unlike else R.string.action_like),
+        active = liked,
+    ) {
+        likes.toggle(videoId) { ok ->
+            if (!ok) Toast.makeText(context.applicationContext, R.string.like_failed, Toast.LENGTH_SHORT).show()
+        }
     }
 }
 
@@ -300,26 +336,36 @@ private fun CtrlButton(icon: ImageVector, label: String, active: Boolean = false
 private fun QueuePanel(st: PlayerUiState) {
     val player = AppGraph.get(LocalContext.current).player
     val listState = rememberLazyListState()
-    var menuFor by remember { mutableStateOf<Int?>(null) }
+    // By uid, not index: the queue can change while the menu is open.
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    var hasFocus by remember { mutableStateOf(false) }
     LaunchedEffect(st.currentIndex) {
-        if (st.currentIndex >= 0 && !listState.isScrollInProgress) listState.scrollToItem((st.currentIndex - 1).coerceAtLeast(0))
+        // Don't yank the list away while the user browses it: the focused row would scroll out and focus get lost.
+        if (st.currentIndex >= 0 && !hasFocus && !listState.isScrollInProgress) listState.scrollToItem((st.currentIndex - 1).coerceAtLeast(0))
     }
     if (st.queue.isEmpty()) {
         Text(stringResource(R.string.queue_empty), color = MusicColors.OnSurfaceDim)
         return
     }
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize().onFocusChanged { hasFocus = it.hasFocus }.focusRestorer(),
+        contentPadding = PaddingValues(bottom = 24.dp),
+    ) {
         itemsIndexed(st.queue, key = { _, e -> e.uid }) { i, e ->
-            QueueRow(e, current = i == st.currentIndex, onClick = { player.skipToQueueIndex(i) }, onLongClick = { menuFor = i })
+            QueueRow(e, current = i == st.currentIndex, onClick = { player.skipToQueueIndex(i) }, onLongClick = { menuFor = e.uid })
         }
     }
-    menuFor?.let { idx ->
-        val entry = st.queue.getOrNull(idx)
-        if (entry != null) {
+    menuFor?.let { uid ->
+        val entry = st.queue.firstOrNull { it.uid == uid }
+        if (entry == null) {
+            LaunchedEffect(uid) { menuFor = null }
+        } else {
+            fun index() = st.queue.indexOfFirst { it.uid == uid }
             QueueEntryMenu(
                 entry,
-                onPlay = { player.skipToQueueIndex(idx) },
-                onRemove = { player.removeFromQueue(idx) },
+                onPlay = { index().takeIf { it >= 0 }?.let(player::skipToQueueIndex) },
+                onRemove = { index().takeIf { it >= 0 }?.let(player::removeFromQueue) },
                 onDismiss = { menuFor = null },
             )
         }
@@ -398,7 +444,7 @@ private fun NowPlayingMenu(st: PlayerUiState, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun LyricsPanel(videoId: String, positionMs: Long) {
+private fun LyricsPanel(videoId: String, position: State<Long>) {
     val repo = AppGraph.get(LocalContext.current).youtube
     val vm: LoadVm<LyricsData> = viewModel(key = "lyrics:$videoId") {
         LoadVm {
@@ -423,7 +469,10 @@ private fun LyricsPanel(videoId: String, positionMs: Long) {
                 Text(stringResource(R.string.no_lyrics), color = MusicColors.OnSurfaceDim)
                 return
             }
-            val current = data.synced?.indexOfLast { it.startMillis <= positionMs } ?: -1
+            // Derived: recomposes only when the current line changes, not on every position tick.
+            val current by remember(data) {
+                derivedStateOf { data.synced?.indexOfLast { it.startMillis <= position.value } ?: -1 }
+            }
             LaunchedEffect(current) {
                 if (current >= 0 && !focused) listState.animateScrollToItem((current - 2).coerceAtLeast(0))
             }

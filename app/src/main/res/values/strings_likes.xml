@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_like">Like</string>
+    <string name="action_unlike">Remove like</string>
+    <string name="like_failed">Could not update the like</string>
+</resources>

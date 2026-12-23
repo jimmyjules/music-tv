@@ -20,12 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
@@ -42,7 +44,8 @@ import dev.musictv.ui.theme.MusicColors
 @Composable
 fun MiniPlayer(onOpen: () -> Unit) {
     val player = AppGraph.get(LocalContext.current).player
-    val st by player.state.collectAsStateWithLifecycle()
+    val st by rememberPlayerStateWithoutPosition(player)
+    val position = rememberPlayerPosition(player)
     val np = st.nowPlaying ?: return
     Row(
         Modifier
@@ -67,7 +70,8 @@ fun MiniPlayer(onOpen: () -> Unit) {
                     Text(np.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(np.artist, style = MaterialTheme.typography.bodyMedium, color = MusicColors.OnSurfaceDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(4.dp))
-                    ProgressLine(st.positionMs, st.durationMs.takeIf { it > 0 } ?: np.durationMs, Modifier.fillMaxWidth().height(3.dp))
+                    val duration = st.durationMs.takeIf { it > 0 } ?: np.durationMs
+                    ProgressLine({ fraction(position.value, duration) }, Modifier.fillMaxWidth().height(3.dp))
                 }
                 Spacer(Modifier.width(16.dp))
                 Text(stringResource(R.string.open_now_playing), style = MaterialTheme.typography.bodySmall, color = MusicColors.OnSurfaceDim)
@@ -83,11 +87,21 @@ fun MiniPlayer(onOpen: () -> Unit) {
     }
 }
 
-/** Thin non-focusable progress line. */
+fun fraction(positionMs: Long, durationMs: Long): Float =
+    if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+
+/**
+ * Thin non-focusable progress line. [progress] (0..1) is only read while drawing, so position ticks redraw the
+ * line without recomposing anything.
+ */
 @Composable
-fun ProgressLine(positionMs: Long, durationMs: Long, modifier: Modifier = Modifier, color: Color = MusicColors.Accent) {
-    val f = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-    Box(modifier.background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(2.dp))) {
-        Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(color, RoundedCornerShape(2.dp)))
-    }
+fun ProgressLine(progress: () -> Float, modifier: Modifier = Modifier, color: Color = MusicColors.Accent) {
+    Box(
+        modifier
+            .background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(2.dp))
+            .drawBehind {
+                val w = size.width * progress().coerceIn(0f, 1f)
+                if (w > 0f) drawRoundRect(color, size = Size(w, size.height), cornerRadius = CornerRadius(2.dp.toPx()))
+            },
+    )
 }

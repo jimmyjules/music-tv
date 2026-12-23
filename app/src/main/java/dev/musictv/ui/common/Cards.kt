@@ -265,7 +265,7 @@ fun TrackRow(
                 }
             }
             val dur = (item as? SongItem)?.durationSeconds ?: (item as? EpisodeItem)?.durationSeconds
-            if (dur != null) {
+            if (dur != null && dur > 0) {
                 Text(formatDuration(dur * 1000L), style = MaterialTheme.typography.bodyMedium, color = MusicColors.OnSurfaceDim)
             }
             if (onLongClick != null && (item is SongItem || item is EpisodeItem)) {
