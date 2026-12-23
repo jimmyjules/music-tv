@@ -27,6 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -114,7 +115,9 @@ class PlayerControllerImpl(context: Context, private val graph: AppGraph) : Play
             controller = c
             c.addListener(playerListener)
             while (pending.isNotEmpty()) runSafely(c, pending.removeFirst())
-            refreshState()
+            refreshState(rebuildQueue = true)
+            // (Re)connected to a session that is already playing: no IS_PLAYING_CHANGED event will follow.
+            updatePolling(c.isPlaying)
         }, ContextCompat.getMainExecutor(appContext))
     }
 
@@ -133,7 +136,7 @@ class PlayerControllerImpl(context: Context, private val graph: AppGraph) : Play
 
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
-            refreshState()
+            refreshState(rebuildQueue = events.contains(Player.EVENT_TIMELINE_CHANGED))
             if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                 maybeLoadMore()
             }
@@ -143,15 +146,24 @@ class PlayerControllerImpl(context: Context, private val graph: AppGraph) : Play
 
     // ---- state ------------------------------------------------------------------------------
 
-    private fun refreshState() {
+    /**
+     * Copies the controller state into [state]. The queue (hundreds of items for radios) is only rebuilt when the
+     * timeline changed: onEvents fires for every loading/position/buffering change, which is costly on a Fire TV.
+     */
+    private fun refreshState(rebuildQueue: Boolean) {
         val c = controller ?: return
         val count = c.mediaItemCount
-        val seen = HashMap<String, Int>()
-        val queue = ArrayList<QueueEntry>(count)
-        for (i in 0 until count) {
-            val item = c.getMediaItemAt(i)
-            val n = seen.merge(item.mediaId, 1, Int::plus) ?: 1
-            queue += QueueEntry(uid = "${item.mediaId}#$n", song = MediaItems.toNowPlaying(item))
+        val queue = if (rebuildQueue || _state.value.queue.size != count) {
+            val seen = HashMap<String, Int>()
+            ArrayList<QueueEntry>(count).also { q ->
+                for (i in 0 until count) {
+                    val item = c.getMediaItemAt(i)
+                    val n = seen.merge(item.mediaId, 1, Int::plus) ?: 1
+                    q += QueueEntry(uid = "${item.mediaId}#$n", song = MediaItems.toNowPlaying(item))
+                }
+            }
+        } else {
+            _state.value.queue
         }
         val duration = c.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
         val now = c.currentMediaItem?.let { MediaItems.toNowPlaying(it, duration) }
@@ -179,6 +191,8 @@ class PlayerControllerImpl(context: Context, private val graph: AppGraph) : Play
         if (!playing) return
         pollJob = scope.launch {
             while (isActive) {
+                // Nobody is watching (app in the background, e.g. after Home): don't wake up twice a second for nothing.
+                if (_state.subscriptionCount.value == 0) _state.subscriptionCount.first { it > 0 }
                 val c = controller ?: break
                 val duration = c.duration.takeIf { it != C.TIME_UNSET && it > 0 }
                 _state.update {
@@ -247,6 +261,8 @@ class PlayerControllerImpl(context: Context, private val graph: AppGraph) : Play
     override fun playPlaylist(playlistId: String, shuffle: Boolean) {
         generation++
         loadingMore = false
+        // The old queue must not grow (with this generation) while the playlist loads.
+        source = null
         val g = generation
         val pid = playlistId.removePrefix("VL")
         scope.launch {
