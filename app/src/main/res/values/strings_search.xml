@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_key_space">Space</string>
+    <string name="search_key_backspace">Delete (hold to clear)</string>
+    <string name="search_key_clear">Clear</string>
+    <string name="search_key_ime">System keyboard / voice input</string>
+    <string name="search_key_search">Search</string>
+    <string name="search_for">Search for “%1$s”</string>
+</resources>

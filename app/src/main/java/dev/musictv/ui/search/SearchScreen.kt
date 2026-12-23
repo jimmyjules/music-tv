@@ -1,66 +1,63 @@
 package dev.musictv.ui.search
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.FilterChip
-import androidx.tv.material3.Icon
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.metrolist.innertubex.pages.EpisodeItem
 import com.metrolist.innertubex.pages.PageContinuation
 import com.metrolist.innertubex.pages.SearchFilter
 import com.metrolist.innertubex.pages.Section
 import com.metrolist.innertubex.pages.SongItem
-import com.metrolist.innertubex.pages.EpisodeItem
 import com.metrolist.innertubex.pages.moreSearchResults
 import com.metrolist.innertubex.pages.searchPage
 import dev.musictv.AppGraph
@@ -70,7 +67,6 @@ import dev.musictv.ui.LocalActions
 import dev.musictv.ui.MenuButton
 import dev.musictv.ui.common.EmptyState
 import dev.musictv.ui.common.ErrorState
-import dev.musictv.ui.common.InitialFocus
 import dev.musictv.ui.common.LoadingState
 import dev.musictv.ui.common.ScreenFocus
 import dev.musictv.ui.common.SectionTitle
@@ -82,7 +78,6 @@ import dev.musictv.ui.common.restorableFocus
 import dev.musictv.ui.common.safeRequest
 import dev.musictv.ui.home.LoadMoreWhenNearEnd
 import dev.musictv.ui.theme.Dims
-import dev.musictv.ui.theme.MusicColors
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -127,21 +122,34 @@ class SearchVm(private val repo: YouTubeRepository, val history: SearchHistory) 
 
     init {
         viewModelScope.launch {
-            text.debounce(300).collectLatest { q ->
-                _suggestions.value = if (q.isBlank() || q == _submitted.value) emptyList()
+            text.debounce(250).collectLatest { raw ->
+                val q = raw.trim()
+                _suggestions.value = if (q.isEmpty() || q == _submitted.value) emptyList()
                 else repo.call { querySuggestions(q) }.getOrDefault(emptyList())
             }
         }
     }
 
-    fun submit(q: String) {
+    /** Applies an on-screen keyboard key to the query. */
+    fun key(k: KbKey) {
+        text.value = QueryEditor.apply(text.value, k)
+    }
+
+    /** Text from the system IME / voice input. */
+    fun setText(t: String) {
+        text.value = QueryEditor.fromIme(t)
+    }
+
+    /** Runs the search; returns false for an empty query. */
+    fun submit(q: String): Boolean {
         val query = q.trim()
-        if (query.isEmpty()) return
+        if (query.isEmpty()) return false
         text.value = query
         _submitted.value = query
         _suggestions.value = emptyList()
         viewModelScope.launch { history.add(query) }
         run()
+        return true
     }
 
     fun setFilter(f: SearchFilter?) {
@@ -194,44 +202,234 @@ class SearchVm(private val repo: YouTubeRepository, val history: SearchHistory) 
     }
 }
 
+/** Which side of the search screen had focus last (for restoring focus when coming back). */
+private const val AREA_KB = "kb"
+private const val AREA_PANE = "pane"
+
+/**
+ * Search page laid out like YouTube on TV: query + on-screen keyboard on the left, suggestions /
+ * recent searches / results on the right. The system IME is optional (keyboard key).
+ *
+ * D-pad: arrows move between keys, OK types, holding OK on delete clears. Search (or a suggestion)
+ * runs the search and focuses the first result. Back in the right pane returns to the keyboard;
+ * Back on the keyboard is handled by the app shell (drawer, then Home).
+ */
 @OptIn(androidx.tv.material3.ExperimentalTvMaterial3Api::class)
 @Composable
 fun SearchScreen() {
     val ctx = LocalContext.current
     val graph = AppGraph.get(ctx)
     val vm: SearchVm = viewModel { SearchVm(graph.youtube, SearchHistory(ctx.applicationContext)) }
-    val text by vm.text.collectAsStateWithLifecycle()
-    val submitted by vm.submitted.collectAsStateWithLifecycle()
-    val filter by vm.filter.collectAsStateWithLifecycle()
-    val suggestions by vm.suggestions.collectAsStateWithLifecycle()
-    val results by vm.results.collectAsStateWithLifecycle()
-    val recent by vm.history.recent.collectAsStateWithLifecycle(initialValue = emptyList())
     val sf = rememberScreenFocus()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    val fieldRequester = remember { FocusRequester() }
+    val kb = remember { SearchFocus() }
+    var imeEditing by remember { mutableStateOf(false) }
+    var lastArea by rememberSaveable { mutableStateOf(AREA_KB) }
+
+    // Stable callbacks: the keys never recompose while typing.
+    val runSearch: (String) -> Unit = remember(vm) {
+        { q ->
+            if (vm.submit(q)) {
+                kb.pendingResultFocus = true
+                scope.launch { listState.scrollToItem(0) }
+            }
+        }
+    }
+    val onKey: (KbKey) -> Unit = remember(vm) {
+        { k ->
+            when (k) {
+                KbKey.Search -> runSearch(vm.text.value)
+                KbKey.SystemKeyboard -> imeEditing = true
+                else -> vm.key(k)
+            }
+        }
+    }
+    // refocus = false when the D-pad already moved focus elsewhere (no jump back to the key).
+    val leaveIme: (Boolean) -> Unit = remember {
+        { refocus ->
+            if (imeEditing) {
+                imeEditing = false
+                if (refocus) scope.launch { kb.imeKey.safeRequest() }
+            }
+        }
+    }
+
+    Row(
+        Modifier
+            .fillMaxSize()
+            .padding(start = 32.dp, end = 16.dp, top = Dims.ScreenPaddingV)
+            .onKeyEvent { e ->
+                // Hardware keyboards / remotes with letter keys type directly (only when nothing else used the key).
+                if (imeEditing || e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                when {
+                    e.key == Key.Backspace -> { vm.key(KbKey.Backspace); true }
+                    e.key == Key.Spacebar -> { vm.key(KbKey.Space); true }
+                    else -> {
+                        val cp = e.utf16CodePoint
+                        val ch = if (cp in 1..0xFFFF) cp.toChar() else null
+                        if (ch != null && ch.isLetterOrDigit()) { vm.key(KbKey.Char(ch)); true } else false
+                    }
+                }
+            },
+    ) {
+        Column(
+            Modifier
+                .width(400.dp)
+                .onFocusChanged { if (it.hasFocus) lastArea = AREA_KB }
+                .focusGroup(),
+        ) {
+            QueryDisplay(
+                text = vm.text,
+                imeEditing = imeEditing,
+                onImeText = vm::setText,
+                onImeSearch = {
+                    leaveIme(true)
+                    runSearch(vm.text.value)
+                },
+                onImeDone = leaveIme,
+            )
+            Spacer(Modifier.height(14.dp))
+            SearchKeyboard(
+                onKey = onKey,
+                defaultKeyRequester = kb.defaultKey,
+                imeKeyRequester = kb.imeKey,
+                modifier = Modifier.focusRequester(kb.keyboard).onFocusChanged { kb.keyboardFocused = it.hasFocus },
+            )
+        }
+        Spacer(Modifier.width(28.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .onFocusChanged { if (it.hasFocus) lastArea = AREA_PANE }
+                .focusGroup()
+                .onPreviewKeyEvent { e ->
+                    // Back in the right pane: return to the keyboard (at the last used key) instead of leaving.
+                    if (e.key != Key.Back) return@onPreviewKeyEvent false
+                    if (e.type == KeyEventType.KeyUp) scope.launch { kb.focusKeyboard() }
+                    true
+                },
+        ) {
+            RightPane(vm, sf, kb, listState, runSearch)
+        }
+    }
+    LoadMoreWhenNearEnd(listState, threshold = 6) { vm.loadMore() }
+
+    // Initial focus: the keyboard; coming back from a detail page: the element that was focused.
+    LaunchedEffect(Unit) {
+        delay(16)
+        if (lastArea == AREA_PANE && sf.lastKey != null && sf.requester.safeRequest(8)) return@LaunchedEffect
+        kb.focusKeyboard()
+    }
+}
+
+/** Focus handles shared between the keyboard and the right pane. */
+@Stable
+private class SearchFocus {
+    val keyboard = FocusRequester()
+    val defaultKey = FocusRequester()
+    val imeKey = FocusRequester()
+    val chips = FocusRequester()
+    val firstResult = FocusRequester()
+    var keyboardFocused by mutableStateOf(false)
+    /** Set by a search; the result pane moves focus to the first result once it has loaded. */
+    var pendingResultFocus by mutableStateOf(false)
+
+    suspend fun focusKeyboard() {
+        if (!keyboard.safeRequest(4)) defaultKey.safeRequest()
+    }
+}
+
+@OptIn(androidx.tv.material3.ExperimentalTvMaterial3Api::class)
+@Composable
+private fun RightPane(vm: SearchVm, sf: ScreenFocus, kb: SearchFocus, listState: LazyListState, runSearch: (String) -> Unit) {
+    val text by vm.text.collectAsStateWithLifecycle()
+    val submitted by vm.submitted.collectAsStateWithLifecycle()
+    val q = text.trim()
+    when {
+        q.isEmpty() -> RecentPane(vm, sf, kb, runSearch)
+        submitted != null && q == submitted -> ResultsPane(vm, sf, kb, listState)
+        else -> SuggestionsPane(vm, q, sf, runSearch)
+    }
+}
+
+@Composable
+private fun RecentPane(vm: SearchVm, sf: ScreenFocus, kb: SearchFocus, runSearch: (String) -> Unit) {
+    val recent by vm.history.recent.collectAsStateWithLifecycle(initialValue = emptyList())
+    val scope = rememberCoroutineScope()
+    if (recent.isEmpty()) {
+        EmptyState(stringResource(R.string.search_hint))
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item(key = "recent-title") { SectionTitle(stringResource(R.string.recent_searches), horizontalPadding = 14.dp) }
+        itemsIndexed(recent, key = { _, s -> "r:$s" }) { i, s ->
+            MenuButton(Icons.Filled.History, s, onClick = { runSearch(s) }, modifier = Modifier.restorableFocus(sf, "recent/$i"))
+        }
+        item(key = "recent-clear") {
+            MenuButton(
+                Icons.Filled.DeleteSweep,
+                stringResource(R.string.clear_history),
+                onClick = {
+                    scope.launch {
+                        // The focused button disappears: give focus back to the keyboard first.
+                        kb.focusKeyboard()
+                        vm.history.clear()
+                    }
+                },
+                modifier = Modifier.restorableFocus(sf, "recent/clear"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SuggestionsPane(vm: SearchVm, q: String, sf: ScreenFocus, runSearch: (String) -> Unit) {
+    val suggestions by vm.suggestions.collectAsStateWithLifecycle()
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item(key = "sugg-title") { SectionTitle(stringResource(R.string.suggestions), horizontalPadding = 14.dp) }
+        // The typed text itself is always the first entry, so the right side is usable before suggestions arrive.
+        item(key = "sugg-typed") {
+            MenuButton(Icons.Filled.Search, stringResource(R.string.search_for, q), onClick = { runSearch(q) }, modifier = Modifier.restorableFocus(sf, "sugg/typed"))
+        }
+        val list = suggestions.filterNot { it.equals(q, ignoreCase = true) }
+        itemsIndexed(list, key = { i, s -> "sg$i:$s" }) { i, s ->
+            MenuButton(Icons.Filled.Search, s, onClick = { runSearch(s) }, modifier = Modifier.restorableFocus(sf, "sugg/$i"))
+        }
+    }
+}
+
+@OptIn(androidx.tv.material3.ExperimentalTvMaterial3Api::class)
+@Composable
+private fun ResultsPane(vm: SearchVm, sf: ScreenFocus, kb: SearchFocus, listState: LazyListState) {
+    val filter by vm.filter.collectAsStateWithLifecycle()
+    val results by vm.results.collectAsStateWithLifecycle()
+
+    // After a search: focus the first result once loaded. While loading, park focus on the filter chips
+    // if the focused element (a suggestion) just disappeared; a focused keyboard key is left alone.
+    LaunchedEffect(kb.pendingResultFocus, results.loading, results.sections, results.error) {
+        if (!kb.pendingResultFocus) return@LaunchedEffect
+        if (results.loading) {
+            if (!kb.keyboardFocused) kb.chips.safeRequest()
+            return@LaunchedEffect
+        }
+        kb.pendingResultFocus = false
+        if (results.sections.isEmpty() || !kb.firstResult.safeRequest()) {
+            if (!kb.keyboardFocused) kb.chips.safeRequest()
+        }
+    }
 
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().focusRestorer(),
-        contentPadding = PaddingValues(top = Dims.ScreenPaddingV, bottom = 24.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        item(key = "field") {
-            SearchField(
-                value = text,
-                onValueChange = { vm.text.value = it },
-                onSubmit = { vm.submit(it) },
-                modifier = Modifier
-                    .padding(horizontal = Dims.ScreenPaddingH)
-                    .focusRequester(fieldRequester)
-                    .restorableFocus(sf, "field", isDefault = true),
-            )
-        }
         item(key = "filters") {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = Dims.ScreenPaddingH, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.focusRestorer(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.focusRequester(kb.chips).focusRestorer(),
             ) {
                 itemsIndexed(filters, key = { i, _ -> i }) { i, (f, label) ->
                     FilterChip(
@@ -242,127 +440,36 @@ fun SearchScreen() {
                 }
             }
         }
-        if (submitted == null || suggestions.isNotEmpty()) {
-            // Suggestions while typing, otherwise the recent searches.
-            if (suggestions.isNotEmpty()) {
-                item(key = "sugg-title") { SectionTitle(stringResource(R.string.suggestions)) }
-                itemsIndexed(suggestions, key = { i, s -> "sg$i:$s" }) { i, s ->
-                    MenuButton(Icons.Filled.Search, s, onClick = { vm.submit(s) }, modifier = Modifier.padding(horizontal = Dims.ScreenPaddingH - 14.dp).restorableFocus(sf, "sugg/$i"))
-                }
-            } else if (submitted == null) {
-                if (recent.isEmpty()) {
-                    item(key = "hint") { EmptyState(stringResource(R.string.search_hint)) }
-                } else {
-                    item(key = "recent-title") { SectionTitle(stringResource(R.string.recent_searches)) }
-                    itemsIndexed(recent, key = { i, s -> "r$i:$s" }) { i, s ->
-                        MenuButton(Icons.Filled.History, s, onClick = { vm.submit(s) }, modifier = Modifier.padding(horizontal = Dims.ScreenPaddingH - 14.dp).restorableFocus(sf, "recent/$i"))
-                    }
-                    item(key = "recent-clear") {
-                        MenuButton(
-                            Icons.Filled.DeleteSweep,
-                            stringResource(R.string.clear_history),
-                            onClick = { scope.launch { vm.history.clear() } },
-                            modifier = Modifier.padding(horizontal = Dims.ScreenPaddingH - 14.dp).restorableFocus(sf, "recent/clear"),
-                        )
-                    }
-                }
-            }
+        when {
+            results.loading -> item(key = "loading") { Box(Modifier.fillMaxWidth().height(200.dp)) { LoadingState() } }
+            results.error != null -> item(key = "error") { Box(Modifier.fillMaxWidth().height(320.dp)) { ErrorState(results.error, onRetry = vm::run) } }
+            results.sections.isEmpty() -> item(key = "empty") { EmptyState(stringResource(R.string.no_results)) }
+            else -> resultSections(results.sections, sf, kb.firstResult)
         }
-        if (submitted != null && suggestions.isEmpty()) {
-            when {
-                results.loading -> item(key = "loading") { Box(Modifier.fillMaxWidth().height(200.dp)) { LoadingState() } }
-                results.error != null -> item(key = "error") { Box(Modifier.fillMaxWidth().height(320.dp)) { ErrorState(results.error, onRetry = vm::run) } }
-                results.sections.isEmpty() -> item(key = "empty") { EmptyState(stringResource(R.string.no_results)) }
-                else -> resultSections(results.sections, sf)
-            }
-            if (results.loadingMore) item(key = "more") { Spinner(Modifier.padding(start = Dims.ScreenPaddingH)) }
-        }
+        if (results.loadingMore) item(key = "more") { Spinner(Modifier.padding(start = 14.dp)) }
     }
-    LoadMoreWhenNearEnd(listState, threshold = 6) { vm.loadMore() }
-    InitialFocus(sf, ready = true, fallback = fieldRequester)
 }
 
-/** Song sections become track lists; everything else a shelf of cards. */
-private fun androidx.compose.foundation.lazy.LazyListScope.resultSections(sections: List<Section>, sf: ScreenFocus) {
+/** Song sections become track lists; everything else a shelf of cards. The very first result gets [first]. */
+private fun LazyListScope.resultSections(sections: List<Section>, sf: ScreenFocus, first: FocusRequester) {
     sections.forEachIndexed { si, section ->
         // Sections containing songs (incl. the big mixed "all" section) are rows; pure album/artist shelves are cards.
         val hasSongs = section.items.any { it is SongItem || it is EpisodeItem }
         if (hasSongs || sections.size == 1) {
-            section.title?.let { t -> item(key = "rt$si") { SectionTitle(t) } }
+            section.title?.let { t -> item(key = "rt$si") { SectionTitle(t, horizontalPadding = 14.dp) } }
             itemsIndexed(section.items, key = { i, it -> "r$si/$i:${it.id}" }) { i, item ->
                 val actions = LocalActions.current
+                val m = if (si == 0 && i == 0) Modifier.focusRequester(first) else Modifier
                 TrackRow(
                     item = item,
                     onClick = { actions.open(item, section.items, radio = true) },
                     onLongClick = { actions.showMenu(item) },
-                    modifier = Modifier.padding(horizontal = Dims.ScreenPaddingH - 12.dp).restorableFocus(sf, "res/$si/$i"),
+                    modifier = m.restorableFocus(sf, "res/$si/$i"),
                 )
             }
         } else {
-            item(key = "rs$si") { Shelf(section, sectionKey = "res/$si", sf = sf) }
-        }
-    }
-}
-
-/**
- * TV-friendly search field: a focusable box; pressing OK starts editing (Fire TV shows its keyboard),
- * the keyboard's Search action submits and returns to D-pad navigation.
- */
-@Composable
-private fun SearchField(value: String, onValueChange: (String) -> Unit, onSubmit: (String) -> Unit, modifier: Modifier = Modifier) {
-    var editing by remember { mutableStateOf(false) }
-    var refocus by remember { mutableStateOf(false) }
-    val inner = remember { FocusRequester() }
-    val outer = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    val shape = RoundedCornerShape(28.dp)
-    LaunchedEffect(editing) {
-        if (editing) {
-            inner.safeRequest()
-            keyboard?.show()
-        } else if (refocus) {
-            // Search action: give D-pad focus back to the field box.
-            refocus = false
-            outer.safeRequest(3)
-        }
-    }
-    Surface(
-        onClick = { editing = true },
-        modifier = modifier.focusRequester(outer).fillMaxWidth().height(56.dp),
-        shape = ClickableSurfaceDefaults.shape(shape),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.01f),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, MusicColors.OnSurfaceDim.copy(alpha = 0.4f)), shape = shape),
-            focusedBorder = Border(BorderStroke(3.dp, MusicColors.Focus), shape = shape),
-        ),
-        colors = ClickableSurfaceDefaults.colors(containerColor = MusicColors.Surface, focusedContainerColor = MusicColors.SurfaceVariant),
-    ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Search, null, tint = MusicColors.OnSurfaceDim, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(14.dp))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) {
-                    Text(stringResource(R.string.search_placeholder), color = MusicColors.OnSurfaceDim, style = MaterialTheme.typography.titleMedium)
-                }
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.titleMedium.copy(color = Color.White),
-                    cursorBrush = SolidColor(MusicColors.Accent),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {
-                        keyboard?.hide()
-                        refocus = true
-                        editing = false
-                        onSubmit(value)
-                    }),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(inner)
-                        .focusProperties { canFocus = editing }
-                        .onFocusChanged { if (!it.isFocused && editing) editing = false },
-                )
+            item(key = "rs$si") {
+                Shelf(section, sectionKey = "res/$si", sf = sf, modifier = if (si == 0) Modifier.focusRequester(first) else Modifier)
             }
         }
     }
