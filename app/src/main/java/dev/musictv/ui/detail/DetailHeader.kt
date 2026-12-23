@@ -101,7 +101,7 @@ private fun HeaderButton(icon: ImageVector, label: String, onClick: () -> Unit, 
             modifier = modifier,
             colors = ButtonDefaults.colors(
                 containerColor = MusicColors.Accent,
-                contentColor = androidx.compose.ui.graphics.Color.White,
+                contentColor = androidx.compose.ui.graphics.Color.Black,
                 focusedContainerColor = androidx.compose.ui.graphics.Color.White,
                 focusedContentColor = androidx.compose.ui.graphics.Color.Black,
             ),

@@ -21,7 +21,7 @@
     <string name="login_err_extract">Die Anmeldedaten konnten nicht von der Seite gelesen werden. Bitte erneut versuchen.</string>
     <string name="login_success">Angemeldet als %1$s</string>
     <string name="login_choose_account">Kanal auswählen</string>
-    <string name="login_choose_account_hint">Dieses Google-Konto hat mehrere Kanäle. Welchen soll Music TV verwenden?</string>
+    <string name="login_choose_account_hint">Dieses Google-Konto hat mehrere Kanäle. Welchen soll TV Sound verwenden?</string>
     <string name="login_tv_warning_title">Am Fernseher anmelden</string>
     <string name="login_tv_warning">Die Anmeldeseiten von Google sind für Touch und Maus gemacht und mit der Fernbedienung oft schwer zu bedienen. Mit den Pfeiltasten wechselst du zwischen den Feldern, mit OK tippst du. Wenn es hakt: Zurück drücken und die Handy/PC-Methode verwenden.</string>
     <string name="login_tv_continue">Weiter</string>

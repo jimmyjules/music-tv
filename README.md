@@ -1,14 +1,18 @@
-# Music TV
+<p align="center"><img src="docs/banner.png" alt="TV Sound" width="480"></p>
 
-**Music TV** ist ein quelloffener YouTube-Music-Client für **Amazon Fire TV** und **Android TV**,
+# TV Sound
+
+**TV Sound** ist ein quelloffener YouTube-Music-Client für **Amazon Fire TV** und **Android TV**,
 komplett mit der Fernbedienung (D-Pad) bedienbar. Die TV-Oberfläche ist von
 [SmartTube](https://github.com/yuliskov/SmartTube) inspiriert, die Daten- und Stream-Schicht basiert auf
 [InnerTubeX](https://github.com/MetrolistGroup/innertubex).
 
+> Früher „Music TV“. Repository, Paketname (`dev.musictv`) und APK-Name (`music-tv.apk`) bleiben gleich, damit Updates weiter funktionieren.
+
 > **Installation auf dem Fire TV:** In der App **Downloader** einfach den Code **`3132481`** eingeben.
 > (Kurzlink: [aftv.news/3132481](https://aftv.news/3132481) – zeigt immer auf die neueste Version.)
 
-Music TV ist **keine** gepatchte YouTube-Music-App, sondern ein eigener Client. Es wird keine App von Google
+TV Sound ist **keine** gepatchte YouTube-Music-App, sondern ein eigener Client. Es wird keine App von Google
 verändert oder weiterverteilt.
 
 ## Funktionen
@@ -48,10 +52,10 @@ verändert oder weiterverteilt.
    Nach dem Download auf **Installieren** klicken, danach **Öffnen**. Die APK im Downloader kann
    anschließend gelöscht werden.
 6. **Updates**
-   Music TV prüft beim Start (höchstens einmal pro Tag) auf eine neue Version und fragt
+   TV Sound prüft beim Start (höchstens einmal pro Tag) auf eine neue Version und fragt
    „Update verfügbar: x.y.z – Installieren / Später“. Manuell geht es unter *Einstellungen → App-Updates*.
    Beim ersten Update fragt Android nach der Erlaubnis, Apps zu installieren: unter
-   Einstellungen → Mein Fire TV → Entwickleroptionen → Unbekannte Apps installieren → **Music TV** einschalten.
+   Einstellungen → Mein Fire TV → Entwickleroptionen → Unbekannte Apps installieren → **TV Sound** einschalten.
 
 Auf anderen Android-TV-Geräten funktioniert es genauso; die Einstellung „Unbekannte Apps installieren“
 liegt dort meist unter *Einstellungen → Apps → Sicherheit & Einschränkungen*.
@@ -146,13 +150,13 @@ die APK liegt dann als Artefakt am Workflow-Lauf.
 
 ## Hinweis / Disclaimer
 
-Music TV ist ein inoffizielles Projekt und steht in **keiner Verbindung zu Google, YouTube oder
+TV Sound ist ein inoffizielles Projekt und steht in **keiner Verbindung zu Google, YouTube oder
 YouTube Music**. Es nutzt inoffizielle, nicht dokumentierte Schnittstellen, die sich jederzeit ändern
 können. Nur für den privaten Gebrauch. „YouTube“ und „YouTube Music“ sind Marken von Google LLC.
 
 ## Lizenz und Credits
 
-Music TV steht unter der **GNU General Public License v3.0** – siehe [LICENSE](LICENSE).
+TV Sound steht unter der **GNU General Public License v3.0** – siehe [LICENSE](LICENSE).
 
 - [InnerTubeX](https://github.com/MetrolistGroup/innertubex) (GPL-3.0) – YouTube-Music-API und Stream-Auflösung
 - [Metrolist](https://github.com/mostafaalagamy/Metrolist) (GPL-3.0) – Referenz für Login, Wiedergabe und Bibliothek
@@ -162,7 +166,7 @@ Music TV steht unter der **GNU General Public License v3.0** – siehe [LICENSE]
 
 ## English
 
-**Music TV** is an open-source (GPL-3.0) YouTube Music client for Amazon Fire TV and Android TV, built for
+**TV Sound** is an open-source (GPL-3.0) YouTube Music client for Amazon Fire TV and Android TV, built for
 the D-pad remote. UX inspired by SmartTube, data layer built on InnerTubeX. It is not a modified Google app.
 
 - **Install on Fire TV:** enable developer options (Settings → My Fire TV → About → click the device name 7×),
@@ -176,3 +180,8 @@ the D-pad remote. UX inspired by SmartTube, data layer built on InnerTubeX. It i
 - **Build:** JDK 21 + Android SDK (platform 37.2, build-tools 37.0.0), `./gradlew assembleDebug`.
 
 Not affiliated with Google or YouTube. Uses unofficial APIs. For personal use only.
+
+
+## Logo
+
+Das Logo (Fernseher mit Equalizer-Balken, `docs/logo.svg`) ist eigens für dieses Projekt gestaltet, enthält keine Marken oder Logos Dritter und steht wie der Code unter der GPL-3.0.

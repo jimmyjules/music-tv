@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="exit_title">Exit Music TV?</string>
+    <string name="exit_title">Exit TV Sound?</string>
     <string name="exit_message">Do you really want to close the app?</string>
     <string name="exit_message_playing">Music is playing. Stop it or keep it playing in the background?</string>
     <string name="exit_stop">Exit</string>

@@ -21,7 +21,7 @@
     <string name="login_err_extract">Could not read the sign-in data from the page. Please try again.</string>
     <string name="login_success">Signed in as %1$s</string>
     <string name="login_choose_account">Choose your channel</string>
-    <string name="login_choose_account_hint">This Google account has several channels. Which one should Music TV use?</string>
+    <string name="login_choose_account_hint">This Google account has several channels. Which one should TV Sound use?</string>
     <string name="login_tv_warning_title">Sign in on this TV</string>
     <string name="login_tv_warning">Google\'s sign-in pages are made for touch and mouse and can be hard to use with a remote. Use the arrow keys to move between fields and OK to type. If you get stuck, press Back and use the phone/PC method instead.</string>
     <string name="login_tv_continue">Continue</string>

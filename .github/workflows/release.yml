@@ -205,7 +205,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: Music TV ${{ steps.version.outputs.name }}
+          name: TV Sound ${{ steps.version.outputs.name }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
           body: |

@@ -13,13 +13,13 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
 
-/** YouTube-Music-like palette: near-black background, red accent. */
+/** TV Sound palette: dark slate background, amber accent (matches the app icon). */
 object MusicColors {
-    val Accent = Color(0xFFFF0033)
-    val AccentDark = Color(0xFFB00024)
-    val Background = Color(0xFF030303)
-    val Surface = Color(0xFF1A1A1A)
-    val SurfaceVariant = Color(0xFF262626)
+    val Accent = Color(0xFFFFB020)
+    val AccentDark = Color(0xFF8A5A00)
+    val Background = Color(0xFF0C1418)
+    val Surface = Color(0xFF17232A)
+    val SurfaceVariant = Color(0xFF243540)
     val OnSurface = Color(0xFFF1F1F1)
     val OnSurfaceDim = Color(0xFFAAAAAA)
     val Focus = Color(0xFFFFFFFF)
@@ -27,11 +27,11 @@ object MusicColors {
 
 private val colors = darkColorScheme(
     primary = MusicColors.Accent,
-    onPrimary = Color.White,
+    onPrimary = Color.Black,
     primaryContainer = MusicColors.AccentDark,
     onPrimaryContainer = Color.White,
     secondary = MusicColors.Accent,
-    onSecondary = Color.White,
+    onSecondary = Color.Black,
     secondaryContainer = MusicColors.SurfaceVariant,
     onSecondaryContainer = MusicColors.OnSurface,
     background = MusicColors.Background,

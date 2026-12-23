@@ -16,5 +16,5 @@
     <string name="update_action_install">Installieren</string>
     <string name="update_action_later">Später</string>
     <string name="update_action_open_settings">Installation erlauben</string>
-    <string name="update_permission_hint">Music TV braucht die Erlaubnis, Apps zu installieren. Auf dem Fire TV: Einstellungen → Mein Fire TV → Entwickleroptionen → Unbekannte Apps installieren → Music TV einschalten, dann zurückkehren und „Installieren“ drücken.</string>
+    <string name="update_permission_hint">TV Sound braucht die Erlaubnis, Apps zu installieren. Auf dem Fire TV: Einstellungen → Mein Fire TV → Entwickleroptionen → Unbekannte Apps installieren → TV Sound einschalten, dann zurückkehren und „Installieren“ drücken.</string>
 </resources>
