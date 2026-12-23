@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_key_space">Leerzeichen</string>
+    <string name="search_key_backspace">Löschen (halten zum Leeren)</string>
+    <string name="search_key_clear">Leeren</string>
+    <string name="search_key_ime">Systemtastatur / Spracheingabe</string>
+    <string name="search_key_search">Suchen</string>
+    <string name="search_for">Nach „%1$s“ suchen</string>
+</resources>
