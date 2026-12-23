@@ -52,8 +52,12 @@ class SectionsVm(
 
     init { reload() }
 
+    private var moreJob: Job? = null
+
     fun reload() {
         job?.cancel()
+        // A page of the previous load must not be appended to the reloaded list.
+        moreJob?.cancel()
         seen.clear()
         _state.value = SectionsState(loading = true)
         job = viewModelScope.launch {
@@ -69,7 +73,7 @@ class SectionsVm(
         val c = s.continuation ?: return
         if (s.loading || s.loadingMore || !seen.add(c.token)) return
         _state.value = s.copy(loadingMore = true)
-        viewModelScope.launch {
+        moreJob = viewModelScope.launch {
             more(c).fold(
                 { p ->
                     val cur = _state.value
@@ -107,8 +111,12 @@ class ItemsVm<H>(
 
     init { reload() }
 
+    private var moreJob: Job? = null
+
     fun reload() {
         job?.cancel()
+        // A page of the previous load must not be appended to the reloaded list.
+        moreJob?.cancel()
         seen.clear()
         _state.value = ItemsState(loading = true)
         job = viewModelScope.launch {
@@ -127,7 +135,7 @@ class ItemsVm<H>(
         val c = s.continuation ?: return
         if (s.loading || s.loadingMore || !seen.add(c.token)) return
         _state.value = s.copy(loadingMore = true)
-        viewModelScope.launch {
+        moreJob = viewModelScope.launch {
             more(c).fold(
                 { p ->
                     val cur = _state.value

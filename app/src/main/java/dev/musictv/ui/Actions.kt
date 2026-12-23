@@ -69,7 +69,26 @@ class UiActions(
     val player: PlayerController,
     private val menu: MutableState<MenuRequest?>,
 ) {
-    fun navigate(route: String) = nav.navigate(route) { launchSingleTop = true }
+    fun navigate(route: String) {
+        // Album/artist/playlist pages that are already on the back stack (artist → album → same artist …) are
+        // returned to instead of stacked again: keeps the stack (and the view models it holds) bounded.
+        val target = DetailRoute.parse(route)
+        if (target != null) {
+            val stack = nav.currentBackStack.value
+            val existing = stack.lastOrNull { target.matches(it.destination.route, it.arguments?.getString("id")) }
+            if (existing != null) {
+                while (nav.currentBackStackEntry !== existing && nav.popBackStack()) Unit
+                return
+            }
+        }
+        nav.navigate(route) { launchSingleTop = true }
+    }
+
+    /** Leaving Now Playing for a detail page replaces it, so play → artist → play … doesn't pile up players. */
+    private fun navigateFromPlayer(route: String) {
+        if (nav.currentBackStackEntry?.destination?.route == Routes.NOW_PLAYING) nav.popBackStack()
+        navigate(route)
+    }
 
     fun openNowPlaying() = navigate(Routes.NOW_PLAYING)
 
@@ -114,8 +133,24 @@ class UiActions(
         menu.value = MenuRequest(item)
     }
 
-    fun goArtist(id: String) = navigate(Routes.artist(id))
-    fun goAlbum(id: String) = navigate(Routes.album(id))
+    fun goArtist(id: String) = navigateFromPlayer(Routes.artist(id))
+    fun goAlbum(id: String) = navigateFromPlayer(Routes.album(id))
+}
+
+/** A filled album/artist/playlist route, e.g. "artist/UC…" (id URL-encoded as built by [Routes]). */
+internal data class DetailRoute(val pattern: String, val id: String) {
+    fun matches(entryRoute: String?, entryId: String?): Boolean = entryRoute == pattern && entryId == id
+
+    companion object {
+        private val patterns = listOf(Routes.ALBUM, Routes.ARTIST, Routes.PLAYLIST)
+
+        fun parse(route: String): DetailRoute? {
+            val pattern = patterns.firstOrNull { route.startsWith(it.substringBefore('{')) } ?: return null
+            val raw = route.removePrefix(pattern.substringBefore('{'))
+            if (raw.isEmpty() || '/' in raw || '?' in raw) return null
+            return DetailRoute(pattern, Uri.decode(raw))
+        }
+    }
 }
 
 val LocalActions = staticCompositionLocalOf<UiActions> { error("UiActions not provided") }
