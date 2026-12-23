@@ -130,6 +130,8 @@ class PlaybackService : MediaSessionService() {
 
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // A new play of an item (incl. going back to the same song or repeat-one) counts again in the history.
+            reportedKey = null
             prefetchNext()
         }
 
