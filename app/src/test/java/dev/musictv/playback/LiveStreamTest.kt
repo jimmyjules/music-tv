@@ -170,7 +170,7 @@ class LiveStreamTest {
             if (it == good.audioUrl) it.replace(Regex("([?&]sig=)[^&]+"), "$1AAAA") else it
         })
         val fakeResolver = StreamResolver(
-            extract = { vid, _, _ -> if (vid == id && !served) { served = true; poisoned } else good },
+            extract = { vid, _, _, _ -> if (vid == id && !served) { served = true; poisoned } else good },
         )
         val bytes = ChunkedStreamReader(okHttp, fakeResolver, id).use { r ->
             r.open(0, 32 * 1024)

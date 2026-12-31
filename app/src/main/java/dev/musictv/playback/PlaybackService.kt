@@ -12,6 +12,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -45,8 +46,9 @@ class PlaybackService : MediaSessionService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var prefetchJob: Job? = null
 
-    /** mediaId of the item for which we already re-resolved after an error. */
+    /** mediaId of the item that failed recently, and how often it was retried. */
     private var retriedMediaId: String? = null
+    private var retries = 0
     private var reportedKey: String? = null
 
     override fun onCreate() {
@@ -64,8 +66,21 @@ class PlaybackService : MediaSessionService() {
         val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, DefaultExtractorsFactory())
             .setLoadErrorHandlingPolicy(YtLoadErrorPolicy())
 
+        // Audio is tiny (~1 MB per minute): buffer generously so short Wi-Fi or server hiccups on a Fire TV Stick
+        // don't interrupt playback (Media3's default only keeps 50 s ahead).
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                /* minBufferMs = */ 120_000,
+                /* maxBufferMs = */ 300_000,
+                /* bufferForPlaybackMs = */ 1_500,
+                /* bufferForPlaybackAfterRebufferMs = */ 4_000,
+            )
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+
         player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(mediaSourceFactory)
+            .setLoadControl(loadControl)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -142,7 +157,10 @@ class PlaybackService : MediaSessionService() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_READY) {
                 // Playback recovered: allow a fresh retry should this item fail again later.
-                if (retriedMediaId == player.currentMediaItem?.mediaId) retriedMediaId = null
+                if (retriedMediaId == player.currentMediaItem?.mediaId) {
+                    retriedMediaId = null
+                    retries = 0
+                }
             }
         }
 
@@ -157,13 +175,23 @@ class PlaybackService : MediaSessionService() {
         Log.w(TAG, "playback error ${error.errorCodeName} for $id", error)
         if (id != null) components.invalidate(id)
         val title = item?.mediaMetadata?.title?.toString().orEmpty()
-        if (id != null && retriedMediaId != id) {
-            // First failure for this item: re-resolve (cache invalidated above) and resume at the same position.
+        if (id != retriedMediaId) {
             retriedMediaId = id
-            player.prepare()
+            retries = 0
+        }
+        if (id != null && retries < MAX_RETRIES) {
+            // Re-resolve (cache invalidated above, broken clients are avoided) and resume at the same position.
+            // A short pause gives YouTube/Wi-Fi hiccups time to pass instead of skipping the song right away.
+            retries++
+            val attempt = retries
+            scope.launch {
+                delay(RETRY_DELAY_MS * attempt)
+                if (player.currentMediaItem?.mediaId == id && player.playerError != null) player.prepare()
+            }
             return
         }
         retriedMediaId = null
+        retries = 0
         if (player.hasNextMediaItem()) {
             publishError(getString(R.string.playback_error_skipping, title))
             player.seekToNextMediaItem()
@@ -214,6 +242,8 @@ class PlaybackService : MediaSessionService() {
 
     companion object {
         private const val TAG = "PlaybackService"
+        private const val MAX_RETRIES = 2
+        private const val RETRY_DELAY_MS = 1_000L
         const val EXTRA_ERROR = "musictv.error"
         const val EXTRA_ERROR_AT = "musictv.errorAt"
     }

@@ -31,7 +31,14 @@ class PlaybackComponents private constructor(context: Context) {
         )
     }
 
-    val sabr: SabrDownloads by lazy { SabrDownloads(graph.httpClient, File(context.cacheDir, "sabr")) }
+    val sabr: SabrDownloads by lazy {
+        SabrDownloads(
+            httpClient = graph.httpClient,
+            directory = File(context.cacheDir, "sabr"),
+            okHttp = graph.okHttp,
+            repair = { failed, cause -> resolver.replaceBroken(failed, brokenClient = cause.isAttestationFailure()) },
+        )
+    }
 
     /** Forget everything cached for [videoId] (URL and SABR download). */
     fun invalidate(videoId: String) {
@@ -52,6 +59,13 @@ class PlaybackComponents private constructor(context: Context) {
     }
 
     companion object {
+        /** SABR without attestation (no PO token): the server stops sending after roughly a minute of audio. */
+        fun Throwable.isAttestationFailure(): Boolean =
+            generateSequence(this) { it.cause?.takeUnless { c -> c === it } }.any {
+                it is com.metrolist.innertubex.sabr.SabrProtocolException &&
+                    it.kind == com.metrolist.innertubex.sabr.SabrFailureKind.ATTESTATION_REQUIRED
+            }
+
         private const val CACHE_BYTES = 100L * 1024 * 1024
 
         @Volatile

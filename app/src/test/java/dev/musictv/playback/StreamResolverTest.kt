@@ -30,7 +30,7 @@ class StreamResolverTest {
     )
 
     private val resolver = StreamResolver(
-        extract = { id, _, _ -> calls++; stream(id, now + 6 * 3_600_000L) },
+        extract = { id, _, _, _ -> calls++; stream(id, now + 6 * 3_600_000L) },
         qualityProvider = { quality },
         clock = { now },
     )
@@ -63,7 +63,7 @@ class StreamResolverTest {
         val gate = CompletableDeferred<Unit>()
         val started = CompletableDeferred<Unit>()
         val r = StreamResolver(
-            extract = { id, _, _ -> started.complete(Unit); gate.await(); stream(id, null) },
+            extract = { id, _, _, _ -> started.complete(Unit); gate.await(); stream(id, null) },
             clock = { now },
         )
         val prefetch = launch(Dispatchers.Default) { r.prefetch("a") }
@@ -74,6 +74,29 @@ class StreamResolverTest {
         gate.complete(Unit)
         assertEquals("a", withTimeout(5_000) { player.await() }.videoId)
         assertNotNull(r.cached("a"))
+    }
+
+    @Test
+    fun brokenClientIsAvoidedButStillUsedAsLastResort() {
+        val seen = mutableListOf<Set<String>>()
+        var allowExcluded = true
+        val r = StreamResolver(
+            extract = { id, _, _, excluded ->
+                seen += excluded
+                if (excluded.isNotEmpty() && !allowExcluded) error("nothing else") else stream(id, null)
+            },
+            clock = { now },
+        )
+        val first = r.resolveBlocking("a")
+        assertEquals(setOf<String>(), seen.last())
+        assertNotNull(r.replaceBroken(first, brokenClient = true))
+        assertEquals(setOf("TEST"), seen.last())
+        allowExcluded = false
+        r.resolveBlocking("b")
+        assertEquals(listOf(setOf("TEST"), emptySet()), seen.takeLast(2))
+        now += 31 * 60_000L
+        r.resolveBlocking("c")
+        assertEquals(emptySet<String>(), seen.last())
     }
 
     @Test

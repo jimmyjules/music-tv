@@ -4,13 +4,14 @@ import com.metrolist.innertubex.extraction.ExtractedStream
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrAudioStream
 import com.metrolist.innertubex.sabr.SabrBootstrap
-import com.metrolist.innertubex.sabr.SabrChunk
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 import java.io.File
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -29,13 +30,18 @@ import java.util.concurrent.TimeUnit
 @OptIn(ExperimentalSabrApi::class)
 class SabrDownload(
     httpClient: HttpClient,
-    private val bootstrap: SabrBootstrap,
+    initial: ExtractedStream,
     directory: File,
+    private val okHttp: OkHttpClient? = null,
+    /** Resolves a replacement after [initial] broke off (null = give up). Blocking. */
+    private val repair: ((failed: ExtractedStream, cause: Throwable) -> ExtractedStream?)? = null,
     private val startupTimeoutMs: Long = 20_000,
     private val stallTimeoutMs: Long = 45_000,
 ) {
+    private val bootstrap: SabrBootstrap = initial.sabrBootstrap ?: throw IOException("No SABR bootstrap")
     val videoId: String get() = bootstrap.videoId
-    val size: Long? = bootstrap.contentLengthBytes?.takeIf { it > 0 }
+    val size: Long? = bootstrap.contentLengthBytes?.takeIf { it > 0 } ?: initial.contentLengthBytes?.takeIf { it > 0 }
+    private val itag = initial.itag
 
     private val lock = Object()
     private val file: File = run {
@@ -54,37 +60,91 @@ class SabrDownload(
     var failure: Throwable? = null
         private set
 
+    /** How often the download switched to a replacement stream after a break-off. */
+    @Volatile
+    var repairs: Int = 0
+        private set
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
         scope.launch {
-            try {
-                SabrAudioStream(httpClient, bootstrap).chunks().collect(::append)
-                synchronized(lock) {
+            var source = initial
+            while (true) {
+                try {
+                    fetch(httpClient, source)
                     val end = contiguousEnd()
-                    if (size != null && end < size) failure = IOException("SABR stream ended at byte $end of $size")
-                    completed = true
-                    lock.notifyAll()
-                }
-            } catch (e: Throwable) {
-                synchronized(lock) {
-                    if (!closed) failure = e
-                    completed = true
-                    lock.notifyAll()
+                    if (size != null && end < size) throw IOException("Stream ended at byte $end of $size")
+                    synchronized(lock) { completed = true; lock.notifyAll() }
+                    return@launch
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    if (synchronized(lock) { closed }) return@launch
+                    // SABR without attestation typically stops after ~1 MB: continue from another client/transport
+                    // instead of failing the player (which stalls, retries and finally skips the song).
+                    val next = if (repairs < MAX_REPAIRS && repair != null) {
+                        runCatching { repair.invoke(source, e) }.getOrNull()
+                            ?.takeIf { it.itag == itag && (size == null || it.contentLengthBytes == null || it.contentLengthBytes == size) }
+                    } else null
+                    if (next == null) {
+                        synchronized(lock) {
+                            failure = e
+                            completed = true
+                            lock.notifyAll()
+                        }
+                        return@launch
+                    }
+                    repairs++
+                    source = next
+                    synchronized(lock) { lastProgressNanos = System.nanoTime() }
                 }
             }
         }
     }
 
-    private fun append(chunk: SabrChunk) {
-        if (chunk.data.isEmpty()) return
-        val end = chunk.endRangeExclusive
-        if (size != null && end > size) throw IOException("SABR stream exceeded its declared size")
+    private suspend fun fetch(httpClient: HttpClient, source: ExtractedStream) {
+        val direct = source.audioUrl.startsWith("http")
+        if (direct && okHttp != null) {
+            fetchDirect(okHttp, source)
+        } else {
+            val b = source.sabrBootstrap ?: throw IOException("Replacement has no usable transport")
+            SabrAudioStream(httpClient, b).chunks().collect { chunk ->
+                if (chunk.data.isNotEmpty()) write(chunk.startRange, chunk.data, chunk.data.size)
+            }
+        }
+    }
+
+    /** Fills everything after the contiguous prefix with bounded Range requests (direct googlevideo URL). */
+    private fun fetchDirect(client: OkHttpClient, source: ExtractedStream) {
+        val total = size ?: source.contentLengthBytes ?: StreamHttp.totalLength(client, source)
+            ?: throw IOException("Unknown stream length")
+        val chunk = StreamHttp.chunkSize(source)
+        val buf = ByteArray(64 * 1024)
+        var pos = contiguousEnd()
+        while (pos < total) {
+            if (synchronized(lock) { closed }) return
+            val endInclusive = minOf(total, pos + chunk) - 1
+            StreamHttp.openRange(client, source, pos, endInclusive).use { r ->
+                val input = r.body.byteStream()
+                while (pos <= endInclusive) {
+                    val n = input.read(buf, 0, minOf(buf.size.toLong(), endInclusive + 1 - pos).toInt())
+                    if (n < 0) throw IOException("Range response truncated at $pos")
+                    write(pos, buf, n)
+                    pos += n
+                }
+            }
+        }
+    }
+
+    private fun write(start: Long, bytes: ByteArray, length: Int) {
+        val end = start + length
+        if (size != null && end > size) throw IOException("Stream exceeded its declared size")
         synchronized(lock) {
             if (closed) return
-            data.seek(chunk.startRange)
-            data.write(chunk.data)
-            ranges.addMerged(chunk.startRange until end)
+            data.seek(start)
+            data.write(bytes, 0, length)
+            ranges.addMerged(start until end)
             receivedAny = true
             lastProgressNanos = System.nanoTime()
             lock.notifyAll()
@@ -149,6 +209,8 @@ class SabrDownloads(
     private val httpClient: HttpClient,
     private val directory: File,
     private val maxEntries: Int = 3,
+    private val okHttp: OkHttpClient? = null,
+    private val repair: ((failed: ExtractedStream, cause: Throwable) -> ExtractedStream?)? = null,
 ) {
     private val entries = LinkedHashMap<String, SabrDownload>(8, 0.75f, true)
 
@@ -159,7 +221,7 @@ class SabrDownloads(
 
     /** Returns a retained download for [stream] (caller must [SabrDownload.release]). */
     fun acquire(stream: ExtractedStream): SabrDownload {
-        val bootstrap = stream.sabrBootstrap ?: throw IOException("No SABR bootstrap")
+        if (stream.sabrBootstrap == null) throw IOException("No SABR bootstrap")
         val key = "${stream.videoId}:${stream.itag}"
         val evicted = ArrayList<SabrDownload>()
         val download = synchronized(this) {
@@ -167,7 +229,7 @@ class SabrDownloads(
             val usable = existing?.takeIf { it.failure == null && it.retain() }
             if (usable != null) return usable
             existing?.let { entries.remove(key); evicted += it }
-            val d = SabrDownload(httpClient, bootstrap, directory)
+            val d = SabrDownload(httpClient, stream, directory, okHttp, repair)
             entries[key] = d
             while (entries.size > maxEntries) {
                 val oldest = entries.keys.first()
@@ -208,3 +270,5 @@ private fun MutableList<LongRange>.addMerged(range: LongRange) {
     clear()
     addAll(merged)
 }
+
+private const val MAX_REPAIRS = 3

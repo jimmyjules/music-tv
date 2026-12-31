@@ -26,12 +26,12 @@ class StreamUnavailableException(message: String, cause: Throwable? = null) : IO
  * most clients only yield SABR (e.g. VISIONOS), which [SabrDownloads] handles.
  */
 class StreamResolver(
-    private val extract: suspend (videoId: String, hints: ContentHints, quality: AudioQuality) -> ExtractedStream?,
+    private val extract: suspend (videoId: String, hints: ContentHints, quality: AudioQuality, excludedClients: Set<String>) -> ExtractedStream?,
     private val qualityProvider: () -> AudioQualitySetting = { AudioQualitySetting.HIGH },
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     constructor(extractor: InnerTubeExtractor, qualityProvider: () -> AudioQualitySetting) : this(
-        extract = { id, hints, q -> extractor.extract(videoId = id, hints = hints, audioQuality = q) },
+        extract = { id, hints, q, excluded -> extractor.extract(videoId = id, hints = hints, excludedClients = excluded, audioQuality = q) },
         qualityProvider = qualityProvider,
     )
 
@@ -41,6 +41,33 @@ class StreamResolver(
     private val cache = LinkedHashMap<String, Entry>(16, 0.75f, true)
     private val inFlight = HashMap<String, CompletableDeferred<ExtractedStream>>()
     private val resolveMutex = Mutex()
+
+    /** Clients whose streams recently broke off mid-track (e.g. SABR attestation), mapped to "avoid until". */
+    private val cooldown = HashMap<String, Long>()
+
+    /**
+     * Avoid [clientName] for new resolutions for a while: its streams broke off mid-track (typically WEB_REMIX SABR
+     * asking for attestation after ~1 MB). Extraction falls back to it anyway if nothing else works.
+     */
+    fun reportBrokenClient(clientName: String) {
+        synchronized(lock) { cooldown[clientName] = clock() + CLIENT_COOLDOWN_MS }
+    }
+
+    fun avoidedClients(): Set<String> = synchronized(lock) {
+        val now = clock()
+        cooldown.entries.removeAll { it.value <= now }
+        cooldown.keys.toSet()
+    }
+
+    /**
+     * A stream of [failed] broke off: avoid its client, drop it from the cache and resolve again. Returns null if no
+     * replacement could be resolved. Blocking (called from download threads).
+     */
+    fun replaceBroken(failed: ExtractedStream, brokenClient: Boolean): ExtractedStream? {
+        if (brokenClient) reportBrokenClient(failed.clientName)
+        invalidate(failed.videoId)
+        return runCatching { resolveBlocking(failed.videoId, forceRefresh = true) }.getOrNull()
+    }
 
     /** Returns a cached stream if still valid, otherwise resolves it. [forceRefresh] bypasses the cache. */
     suspend fun resolve(videoId: String, forceRefresh: Boolean = false): ExtractedStream {
@@ -100,9 +127,15 @@ class StreamResolver(
 
     private suspend fun doResolve(videoId: String, quality: AudioQualitySetting): ExtractedStream {
         // Serialise extractions: InnerTubeX shares cipher/player config state and the TV has few cores.
+        val avoided = avoidedClients()
         val stream = resolveMutex.withLock {
+            suspend fun attempt(excluded: Set<String>) = extract(videoId, HINTS, quality.toAudioQuality(), excluded)
             try {
-                extract(videoId, HINTS, quality.toAudioQuality())
+                val preferred = if (avoided.isEmpty()) null else runCatching { attempt(avoided) }.getOrElse {
+                    if (it is CancellationException) throw it
+                    null
+                }
+                preferred ?: attempt(emptySet())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -125,6 +158,7 @@ class StreamResolver(
         private const val MAX_ENTRIES = 40
         private const val EXPIRY_MARGIN_MS = 10 * 60_000L
         private const val DEFAULT_TTL_MS = 60 * 60_000L
+        private const val CLIENT_COOLDOWN_MS = 30 * 60_000L
 
         val HINTS: ContentHints = ContentHints(wantVideo = false)
             .withStreamCapabilities(allowHls = false, allowSabr = true, allowBoundedRange = true, allowProgressive = false)
